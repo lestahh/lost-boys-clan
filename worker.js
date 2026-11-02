@@ -23,6 +23,30 @@ export default {
       return handleBossRace(request, env);
     }
 
+    if (url.pathname === '/api/snakes' && request.method === 'GET') {
+      return handleSnakes(request, env);
+    }
+
+    if (url.pathname === '/api/snakes/roll' && request.method === 'POST') {
+      return handleSnakesRoll(request, env);
+    }
+
+    if (url.pathname === '/api/snakes/auth' && request.method === 'POST') {
+      return handleSnakesAuth(request, env);
+    }
+
+    if (url.pathname === '/api/snakes/reset' && request.method === 'POST') {
+      return handleSnakesReset(request, env);
+    }
+
+    if (url.pathname === '/api/snakes/pick' && request.method === 'POST') {
+      return handleSnakesPick(request, env);
+    }
+
+    if (url.pathname === '/api/snakes/claim' && request.method === 'POST') {
+      return handleSnakesClaim(request, env);
+    }
+
     if (url.pathname === '/api/dink' && request.method === 'POST') {
       return handleDinkWebhook(request, env);
     }
@@ -67,9 +91,10 @@ async function handleDataPost(request, env) {
     return json({ error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
   }
 
-  // the Discord announce bookkeeping and the race standings are the
-  // worker's alone, so the page can't re-ping everyone or fake kills
-  if (key === GROUP_PICK_SENT_KEY || key === BOSS_RACE_KEY || key === RACE_RESULTS_SENT_KEY) {
+  // the Discord announce bookkeeping, the race standings and the Snakes &
+  // Ladders game are the worker's alone, so the page can't re-ping everyone,
+  // fake kills or pick its own dice rolls
+  if (key === GROUP_PICK_SENT_KEY || key === BOSS_RACE_KEY || key === RACE_RESULTS_SENT_KEY || key.startsWith(SNAKES_KEY_PREFIX)) {
     return json({ error: 'read-only key' }, 403);
   }
 
@@ -443,6 +468,418 @@ async function announceRaceResults(env, now) {
     return;
   }
   await env.CLAN_KV.put(RACE_RESULTS_SENT_KEY, JSON.stringify({ week, ts: now }));
+}
+
+/* ---------------- Christmas Snakes & Ladders ----------------
+   Each member has a piece on a 100-tile board. Roll, land on a tile and clear
+   it, then roll again; first to tile 100 wins. A Christmas cracker offers four
+   random tasks (two XP, two KC) and the member picks one to clear. A tile's
+   way is a drop, task or real-life (IRL) job (the "I got it" button, on
+   trust), or KC / XP gained since landing (checked
+   against a hiscores snapshot taken on the roll). A tile can list several
+   ways, and clearing any one of them is enough.
+   Each member's piece is its own KV key (snakes-<pid>, which the page cannot
+   write), so two people rolling at once can't overwrite each other. KV is
+   only written on a roll, a claim or a tile being cleared, not on progress. */
+
+const SNAKES_KEY_PREFIX = 'snakes-';
+const SNAKES_START = Date.UTC(2026, 11, 1);
+const SNAKES_LOG_MAX = 60;
+
+const shortCount = n => n >= 1e6 ? (n / 1e6) + 'M' : n >= 1000 ? (n / 1000) + 'k' : String(n);
+const drop = label => ({ label });
+const chore = label => ({ label, kind: 'Task' });
+const kc = (n, hs, what) => ({ n, hs: [].concat(hs), label: n + ' ' + (what || [].concat(hs)[0]) + ' KC' });
+const count = (n, hs, what) => ({ n, hs: [hs], label: n + ' ' + what });
+// note says who the way is for, e.g. members without the quest for the boss
+const xp = (n, skill, note) => ({ n, skill, label: shortCount(n) + ' ' + skill + ' XP' + (note ? ' (' + note + ')' : '') });
+// overall XP, for members already 99 in a tile's skills
+const anySkill = n => ({ n, skill: 'Overall', label: shortCount(n) + " XP in any other skill (if you're 99 in both)" });
+const task = (name, icon, ...ways) => ({ name, icon, ways });
+const ladder = to => ({ name: 'Ladder', jump: to });
+const snake = to => ({ name: 'Snake', jump: to });
+const cracker = () => ({ name: 'Christmas Cracker', icon: 'Christmas cracker', cracker: true });
+// a quick real-life job, cleared on trust; a photo in Discord is the done thing
+const irl = (name, icon, label) => ({ name, icon, irl: true, ways: [{ label, kind: 'IRL' }] });
+
+// index is the tile number; 0 is the start and 100 the finish. Skill tiles
+// offer two skills so a 99 in one doesn't strand anybody, and quest-locked
+// bosses carry an XP way of about the same effort.
+const SNAKES_TILES = [
+  /*  0 */ { name: 'Lumbridge', icon: 'Mystery box', start: true },
+  /*  1 */ task('Tempoross or Wintertodt', 'Tiny tempor', kc(20, 'Tempoross'), kc(20, 'Wintertodt')),
+  /*  2 */ task('Giant Mole', 'Mole claw', kc(100, 'Giant Mole')),
+  /*  3 */ task('Scurrius', 'Scurry', kc(100, 'Scurrius')),
+  /*  4 */ ladder(17),
+  /*  5 */ task('Clue Hunter', 'Clue scroll (hard)', count(10, 'Clue Scrolls (all)', 'Clue Scrolls, any tier')),
+  /*  6 */ irl('Bake a Cake', 'Cake', 'Bake a cake, any kind you like'),
+  /*  7 */ task('Barrows', "Dharok's helm", drop('3 Barrows uniques')),
+  /*  8 */ task('Set Sail', 'Sailing icon', xp(200000, 'Sailing')),
+  /*  9 */ task('Giant & Mossy Keys', 'Hill giant club', kc(5, ['Obor', 'Bryophyta'], 'Giant/Mossy Key')),
+  /* 10 */ ladder(31),
+  /* 11 */ task('Mine & Smith', 'Mining icon', xp(150000, 'Mining'), xp(150000, 'Smithing')),
+  /* 12 */ cracker(),
+  /* 13 */ task('Sharks', 'Raw shark', chore('500 raw sharks fished and cooked')),
+  /* 14 */ task('Leviathan', "Lil'viathan", drop('Any Leviathan unique'), kc(20, 'The Leviathan', 'Leviathan'), xp(150000, 'Fishing', 'no DT2')),
+  /* 15 */ task('Duke Sucellus', 'Baron', drop('Any Duke Sucellus unique'), kc(20, 'Duke Sucellus'), xp(150000, 'Mining', 'no DT2')),
+  /* 16 */ task('Brutus', 'Mooleta', kc(200, 'Brutus')),
+  /* 17 */ task('Dagannoth Kings', 'Berserker ring', drop('Any DK ring')),
+  /* 18 */ ladder(38),
+  /* 19 */ task('King Black Dragon', 'Dragon pickaxe', kc(100, 'King Black Dragon', 'KBD')),
+  /* 20 */ snake(2),
+  /* 21 */ task('Sarachnis', 'Sarachnis cudgel', kc(75, 'Sarachnis')),
+  /* 22 */ task('Chop & Fletch', 'Woodcutting icon', xp(200000, 'Woodcutting'), xp(500000, 'Fletching'), anySkill(500000)),
+  /* 23 */ task('Slayer Task', 'Slayer helmet', xp(150000, 'Slayer')),
+  /* 24 */ irl('Party Hat', 'Red partyhat', 'Make a paper party hat and wear it in a photo'),
+  /* 25 */ task('Kalphite Queen', 'Kq head', drop('A KQ head or dragon chainbody'), kc(50, 'Kalphite Queen', 'KQ')),
+  /* 26 */ task('Hunt & Fish', 'Hunter icon', xp(200000, 'Hunter'), xp(200000, 'Fishing')),
+  /* 27 */ cracker(),
+  /* 28 */ task('Royal Titans', 'Bran', drop('Any Royal Titans unique (the Giantsoul amulet counts)'), kc(50, 'The Royal Titans', 'Royal Titans')),
+  /* 29 */ task('Moons of Peril', 'Dual macuahuitl', drop('Any Moons of Peril unique')),
+  /* 30 */ ladder(49),
+  /* 31 */ task('Zulrah', 'Tanzanite fang', drop('Any Zulrah unique')),
+  /* 32 */ ladder(52),
+  /* 33 */ snake(13),
+  /* 34 */ task('Hueycoatl', 'Huberte', drop('Any Hueycoatl unique'), kc(50, 'The Hueycoatl', 'Hueycoatl')),
+  /* 35 */ task('Rooftops & Pockets', 'Agility icon', xp(200000, 'Agility'), xp(500000, 'Thieving')),
+  /* 36 */ irl('Walk It Off', 'Graceful boots', 'Go for a walk and find 3 OSRS-related signs or objects. Post a pic of each'),
+  /* 37 */ task('Vorkath', 'Vorki', drop('Any Vorkath unique'), kc(100, 'Vorkath')),
+  /* 38 */ task('General Graardor', 'Bandos chestplate', drop('Any Graardor unique'), kc(50, 'General Graardor', 'Graardor')),
+  /* 39 */ ladder(58),
+  /* 40 */ task('Amoxliatl', 'Moxi', drop('Any Amoxliatl unique (the pendant counts)'), kc(50, 'Amoxliatl')),
+  /* 41 */ task('Anglerfish', 'Raw anglerfish', chore('500 raw anglerfish fished and cooked')),
+  /* 42 */ task('Commander Zilyana', 'Saradomin sword', drop('Any Zilyana unique'), kc(50, 'Commander Zilyana', 'Zilyana')),
+  /* 43 */ cracker(),
+  /* 44 */ task('Artio or Callisto', 'Callisto cub', drop('Any Artio or Callisto unique'), kc(75, ['Artio', 'Callisto'], 'Artio/Callisto')),
+  /* 45 */ task('Herbs & Potions', 'Farming icon', xp(150000, 'Farming'), xp(150000, 'Herblore')),
+  /* 46 */ irl('Fishy Dinner', 'Salmon', 'Cook a fish dinner: shrimps, salmon, trout, anything goes'),
+  /* 47 */ task("Kree'arra", 'Armadyl helmet', drop("Any Kree'arra unique"), kc(50, "Kree'Arra", "Kree'arra")),
+  /* 48 */ task("Vet'ion or Calvar'ion", 'Voidwaker blade', drop("Any Vet'ion or Calvar'ion unique"), kc(75, ["Vet'ion", "Calvar'ion"], "Vet'ion/Calvar'ion")),
+  /* 49 */ task("K'ril Tsutsaroth", 'Zamorakian spear', drop("Any K'ril unique"), kc(50, "K'ril Tsutsaroth", "K'ril")),
+  /* 50 */ snake(31),
+  /* 51 */ task('Spindel or Venenatis', 'Venenatis spiderling', drop('Any Spindel or Venenatis unique'), kc(75, ['Spindel', 'Venenatis'], 'Spindel/Venenatis')),
+  /* 52 */ task('Zalcano', 'Smolcano', kc(30, 'Zalcano')),
+  /* 53 */ task('Slayer Bosses', 'Hellpuppy', drop('Any Slayer boss unique')),
+  /* 54 */ snake(34),
+  /* 55 */ task('Runes & Rooms', 'Runecraft icon', xp(125000, 'Runecraft'), xp(500000, 'Construction')),
+  /* 56 */ task('The Gauntlet', 'Youngllef', drop('Any Gauntlet seed')),
+  /* 57 */ task('Elite Clues', 'Clue scroll (elite)', count(3, 'Clue Scrolls (elite)', 'elite clues')),
+  /* 58 */ irl('Fan Art', 'Paintbrush', 'Draw or paint something from OSRS. Kids can help, or do it for you!'),
+  /* 59 */ ladder(78),
+  /* 60 */ task('Craft & Burn', 'Crafting icon', xp(200000, 'Crafting'), xp(200000, 'Firemaking')),
+  /* 61 */ task('Phantom Muspah', 'Muphin (ranged)', drop('Any Muspah unique'), kc(25, 'Phantom Muspah', 'Muspah'), xp(150000, 'Agility', 'no Secrets of the North')),
+  /* 62 */ task('Vardorvis', 'Butch', drop('Any Vardorvis unique'), kc(40, 'Vardorvis'), xp(150000, 'Woodcutting', 'no DT2')),
+  /* 63 */ cracker(),
+  /* 64 */ task('The Whisperer', 'Wisp', drop('Any Whisperer unique'), kc(20, 'The Whisperer', 'Whisperer'), xp(500000, 'Magic', 'no DT2')),
+  /* 65 */ snake(45),
+  /* 66 */ task('Tombs of Amascut', "Tumeken's shadow", drop('Any ToA purple')),
+  /* 67 */ task('Chambers of Xeric', 'Olmlet', drop('Any CoX purple')),
+  /* 68 */ task('Pray & Cast', 'Prayer icon', xp(500000, 'Prayer'), xp(1000000, 'Magic')),
+  /* 69 */ irl('Christmas Jumper', 'Christmas jumper', 'Wear a Christmas jumper or Santa hat in a photo or on a Discord call'),
+  /* 70 */ task('Nex', 'Nexling', kc(25, 'Nex')),
+  /* 71 */ ladder(90),
+  /* 72 */ task('Zenyte', 'Zenyte shard', drop('A zenyte shard')),
+  /* 73 */ task('Combat Training', 'Strength icon', xp(250000, 'Strength'), xp(250000, 'Ranged')),
+  /* 74 */ task('Nightmare', 'Little Nightmare', drop('Any Nightmare unique')),
+  /* 75 */ task('Theatre of Blood', 'Scythe of Vitur', drop('Any ToB purple')),
+  /* 76 */ snake(56),
+  /* 77 */ cracker(),
+  /* 78 */ irl('Build a Snowman', 'Snowman', 'Build a snowman. No snow? Make one from socks, paper or food'),
+  /* 79 */ task('Maggot King', 'Maggot King', drop('Any Maggot King unique'), kc(25, 'Maggot King'), xp(150000, 'Hunter', 'no Blood Moon Rises')),
+  /* 80 */ irl('Gingerbread', 'Gingerbread gnome', 'Bake or build something gingerbread: a man, a house, Lumbridge Castle…'),
+  /* 81 */ task('Barrows or Moons Set', "Dharok's greataxe", drop('A full Barrows set or a full Moons of Peril set')),
+  /* 82 */ snake(62),
+  /* 83 */ task('Tormented Demons', 'Tormented synapse', drop('A tormented synapse')),
+  /* 84 */ task('Yama', 'Yami', drop('Any Yama unique')),
+  /* 85 */ ladder(96),
+  /* 86 */ task('Slayer Bosses', 'Hellpuppy', drop('Any Slayer boss unique')),
+  /* 87 */ snake(67),
+  /* 88 */ task('Doom of Mokhaiotl', 'Dom', drop('Any Doom unique')),
+  /* 89 */ task('Mad Angel', 'Mad Angel', drop('Any Mad Angel unique'), kc(25, 'Mad Angel'), xp(150000, 'Construction', 'no Fallen From Grace')),
+  /* 90 */ task('Christmas Dinner', 'Turkey', xp(1000000, 'Cooking'), chore('Catch 1k anglerfish and cook them')),
+  /* 91 */ task('Corporeal Beast', 'Pet dark core', drop('Any sigil or spirit shield')),
+  /* 92 */ cracker(),
+  /* 93 */ task('ToA Triple', 'Masori mask', drop('3 ToA purples')),
+  /* 94 */ snake(74),
+  /* 95 */ task('Colosseum', 'Sol Heredit', drop('Any Colosseum unique')),
+  /* 96 */ task('CoX Triple', 'Twisted bow', drop('3 CoX purples')),
+  /* 97 */ task('Inferno or Fight Caves', 'Infernal cape', drop('An infernal cape'), chore('3 Fight Caves completions')),
+  /* 98 */ task('Any Boss Pet', 'Pet rock', drop('Any boss pet')),
+  /* 99 */ task('Master Clue', 'Clue scroll (master)', count(1, 'Clue Scrolls (master)', 'master clue')),
+  /*100 */ { name: "Santa's Grotto", icon: 'Santa hat', finish: true }
+];
+const SNAKES_LAST = SNAKES_TILES.length - 1;
+
+// a cracker offers two XP and two KC tasks drawn from these, and the member
+// picks one. Each is roughly an hour, and most are fine for a low-level account.
+const SNAKES_CRACKER_XP = [
+  xp(75000, 'Mining'), xp(75000, 'Woodcutting'), xp(75000, 'Fishing'), xp(75000, 'Cooking'),
+  xp(75000, 'Firemaking'), xp(75000, 'Fletching'), xp(75000, 'Smithing'), xp(75000, 'Crafting'),
+  xp(75000, 'Thieving'), xp(75000, 'Hunter'), xp(75000, 'Construction'), xp(75000, 'Magic'),
+  xp(75000, 'Sailing'), xp(50000, 'Agility'), xp(50000, 'Herblore'), xp(50000, 'Farming'),
+  xp(50000, 'Slayer'), xp(40000, 'Runecraft'), xp(25000, 'Prayer')
+];
+const SNAKES_CRACKER_KC = [
+  count(10, 'Barrows Chests', 'Barrows chests'), kc(10, 'Wintertodt'), kc(10, 'Tempoross'),
+  kc(25, 'Scurrius'), kc(25, 'Giant Mole'), count(3, 'Clue Scrolls (all)', 'Clue Scrolls, any tier'),
+  count(10, 'Rifts closed', 'Guardians of the Rift rifts closed'), kc(10, 'Zulrah'), kc(10, 'Vorkath'),
+  kc(25, 'Sarachnis'), kc(25, 'King Black Dragon', 'KBD'), count(10, 'Lunar Chests', 'Moons of Peril chests'),
+  kc(50, 'Brutus'), kc(10, 'The Hueycoatl', 'Hueycoatl'), kc(10, 'The Royal Titans', 'Royal Titans'),
+  kc(15, ['Dagannoth Prime', 'Dagannoth Rex', 'Dagannoth Supreme'], 'Dagannoth Kings')
+];
+
+function snakesRandom(n) {
+  return crypto.getRandomValues(new Uint32Array(1))[0] % n;
+}
+
+function snakesFreshRecord() {
+  return { pos: 0, cleared: true, base: [], now: [], landed: 0, log: [], finished: null };
+}
+
+// follows any ladder or snake on the tile, returning where the piece ends up
+function snakesResolveLanding(pos) {
+  const path = [];
+  for (let i = 0; i < 8 && SNAKES_TILES[pos].jump != null; i++) {
+    const to = SNAKES_TILES[pos].jump;
+    path.push({ type: to > pos ? 'ladder' : 'snake', from: pos, to });
+    pos = to;
+  }
+  return { pos, path };
+}
+
+// n different entries from a list
+function snakesDraw(list, n) {
+  const pool = list.slice(), out = [];
+  while (out.length < n && pool.length) out.push(pool.splice(snakesRandom(pool.length), 1)[0]);
+  return out;
+}
+
+// the ways a member can clear their tile: a cracker's are the four it offered
+function snakesWays(rec) {
+  const tile = SNAKES_TILES[rec.pos];
+  return tile.cracker ? (rec.options || null) : (tile.ways || null);
+}
+
+function snakesRecordKey(pid) {
+  return SNAKES_KEY_PREFIX + pid;
+}
+
+async function snakesRoster(env) {
+  const roster = ((await env.CLAN_KV.get('players-data', { type: 'json' })) || {}).players || [];
+  return roster.filter(p => p && p.id && String(p.rsn || '').trim());
+}
+
+async function snakesRecords(env, members) {
+  const recs = await Promise.all(members.map(p => env.CLAN_KV.get(snakesRecordKey(p.id), { type: 'json' })));
+  const players = {};
+  members.forEach((p, i) => { players[p.id] = recs[i] || snakesFreshRecord(); });
+  return players;
+}
+
+// recent lookups by RSN, so a burst of page loads shares one hiscores check
+const snakesHiscoresCache = new Map();
+const SNAKES_HISCORES_SHARE_MS = 30 * 1000;
+
+async function snakesHiscores(rsn, fresh) {
+  const cached = snakesHiscoresCache.get(rsn);
+  if (!fresh && cached && Date.now() - cached.at < SNAKES_HISCORES_SHARE_MS) return cached.data;
+  const res = await fetch('https://secure.runescape.com/m=hiscore_oldschool/index_lite.json?player=' + encodeURIComponent(rsn));
+  if (!res.ok) return null;
+  const data = await res.json();
+  snakesHiscoresCache.set(rsn, { at: Date.now(), data });
+  return data;
+}
+
+// a way's current total on the hiscores; unranked shows as -1. Null for drops.
+function snakesWayScore(way, data) {
+  if (way.skill) {
+    const skill = (data.skills || []).find(s => s.name === way.skill);
+    return skill ? Math.max(0, skill.xp || 0) : 0;
+  }
+  if (way.hs) {
+    return (data.activities || []).filter(a => way.hs.includes(a.name)).reduce((sum, a) => sum + Math.max(0, a.score || 0), 0);
+  }
+  return null;
+}
+
+function snakesOnTask(rec) {
+  return !rec.cleared && !rec.finished && !!snakesWays(rec);
+}
+
+// fills in rec.now from the hiscores; true if that clears the tile
+// on a cracker only the picked task counts, and nothing does until one is picked
+function snakesApplyProgress(rec, data) {
+  const ways = snakesWays(rec);
+  const cracker = !!SNAKES_TILES[rec.pos].cracker;
+  rec.now = ways.map(way => snakesWayScore(way, data));
+  return ways.findIndex((way, i) => way.n && rec.base[i] != null && rec.now[i] - rec.base[i] >= way.n
+    && (!cracker || rec.pick === i));
+}
+
+async function snakesCheckProgress(env, member, rec, now) {
+  const data = await snakesHiscores(String(member.rsn).trim()).catch(() => null);
+  if (!data) return rec;
+  const wayIndex = snakesApplyProgress(rec, data);
+  if (wayIndex < 0) return rec;
+
+  // a roll may have happened while the hiscores were being fetched
+  const latest = (await env.CLAN_KV.get(snakesRecordKey(member.id), { type: 'json' })) || rec;
+  if (latest.landed !== rec.landed || latest.cleared) return latest;
+  latest.cleared = true;
+  latest.now = rec.now;
+  latest.clearedWay = wayIndex;
+  snakesLog(latest, { ts: now, kind: 'clear', tile: rec.pos, way: wayIndex, label: snakesWays(latest)[wayIndex].label });
+  await env.CLAN_KV.put(snakesRecordKey(member.id), JSON.stringify(latest));
+  return latest;
+}
+
+function snakesLog(rec, entry) {
+  rec.log = (rec.log || []).concat(entry).slice(-SNAKES_LOG_MAX);
+}
+
+async function handleSnakes(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  const now = Date.now();
+  const members = await snakesRoster(env);
+  const players = await snakesRecords(env, members);
+  // the home page only wants positions, so it skips the hiscores
+  if (new URL(request.url).searchParams.get('check') !== '0') {
+    await Promise.all(members.filter(p => snakesOnTask(players[p.id])).map(async p => {
+      players[p.id] = await snakesCheckProgress(env, p, players[p.id], now);
+    }));
+  }
+  return json({ ok: true, started: now >= SNAKES_START, start: SNAKES_START, tiles: SNAKES_TILES, players });
+}
+
+async function snakesMember(request, env) {
+  let body;
+  try { body = await request.json(); } catch (e) { body = {}; }
+  const member = (await snakesRoster(env)).find(p => p.id === String(body.pid || ''));
+  return { body, member };
+}
+
+// Rolling and resetting need the board password, which lives only in the
+// SNAKES_PASSWORD Worker secret (the repo is public). With no secret set,
+// nobody can roll or reset.
+function snakesAuthorised(body, env) {
+  return !!env.SNAKES_PASSWORD && typeof body.password === 'string' && body.password === env.SNAKES_PASSWORD;
+}
+
+// lets the page check a password before saving it
+async function handleSnakesAuth(request, env) {
+  let body;
+  try { body = await request.json(); } catch (e) { body = {}; }
+  const ok = snakesAuthorised(body, env);
+  return json({ ok, error: ok ? undefined : 'Wrong board password.' }, ok ? 200 : 401);
+}
+
+// puts every piece back on the start, wiping all progress and history
+async function handleSnakesReset(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  let body;
+  try { body = await request.json(); } catch (e) { body = {}; }
+  if (!snakesAuthorised(body, env)) return json({ ok: false, error: 'Wrong board password.', auth: false }, 401);
+  const listed = await env.CLAN_KV.list({ prefix: SNAKES_KEY_PREFIX });
+  await Promise.all(listed.keys.map(k => env.CLAN_KV.delete(k.name)));
+  return json({ ok: true, removed: listed.keys.length });
+}
+
+async function handleSnakesRoll(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  const now = Date.now();
+  const { body, member } = await snakesMember(request, env);
+  if (!snakesAuthorised(body, env)) return json({ ok: false, error: 'Wrong board password.', auth: false }, 401);
+  if (now < SNAKES_START) return json({ ok: false, error: 'The board isn\'t open yet.' }, 403);
+  if (!member) return json({ ok: false, error: 'Unknown member.' }, 400);
+
+  const rec = (await env.CLAN_KV.get(snakesRecordKey(member.id), { type: 'json' })) || snakesFreshRecord();
+  if (rec.finished) return json({ ok: false, error: 'Already at the Grotto!' }, 409);
+  if (!rec.cleared) return json({ ok: false, error: 'This tile needs clearing before the next roll.' }, 409);
+
+  const roll = snakesRandom(6) + 1;
+  const from = rec.pos;
+  const land = Math.min(SNAKES_LAST, from + roll);
+  const { pos, path } = snakesResolveLanding(land);
+  const tile = SNAKES_TILES[pos];
+  const ways = tile.cracker ? snakesDraw(SNAKES_CRACKER_XP, 2).concat(snakesDraw(SNAKES_CRACKER_KC, 2)) : tile.ways;
+
+  // the KC/XP to beat has to be right, so no snapshot means no roll
+  let base = [];
+  if (ways) {
+    const data = await snakesHiscores(String(member.rsn).trim(), true).catch(() => null);
+    if (!data) return json({ ok: false, error: 'Couldn\'t reach the hiscores, so the roll didn\'t count. Try again in a minute.' }, 502);
+    base = ways.map(way => snakesWayScore(way, data));
+  }
+
+  rec.pos = pos;
+  if (tile.cracker) { rec.options = ways; rec.pick = null; } else { delete rec.options; delete rec.pick; }
+  rec.base = base;
+  rec.now = base.slice();
+  rec.landed = now;
+  rec.cleared = !ways;
+  delete rec.clearedWay;
+  if (tile.finish) rec.finished = now;
+  snakesLog(rec, { ts: now, kind: 'roll', roll, from, land, to: pos, path });
+  await env.CLAN_KV.put(snakesRecordKey(member.id), JSON.stringify(rec));
+  return json({ ok: true, roll, from, land, path, player: rec });
+}
+
+// choosing one of the four tasks a cracker offered. The pick is final, and
+// KC/XP still counts from when the member landed.
+async function handleSnakesPick(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  const now = Date.now();
+  const { body, member } = await snakesMember(request, env);
+  if (!member) return json({ ok: false, error: 'Unknown member.' }, 400);
+
+  const rec = (await env.CLAN_KV.get(snakesRecordKey(member.id), { type: 'json' })) || snakesFreshRecord();
+  const option = parseInt(body.option, 10);
+  if (!SNAKES_TILES[rec.pos].cracker || !rec.options || !rec.options[option]) {
+    return json({ ok: false, error: 'There\'s no cracker to pick from.' }, 400);
+  }
+  if (rec.cleared || rec.pick != null) return json({ ok: false, error: 'A task is already picked.' }, 409);
+  rec.pick = option;
+  snakesLog(rec, { ts: now, kind: 'pick', tile: rec.pos, way: option, label: rec.options[option].label });
+  await env.CLAN_KV.put(snakesRecordKey(member.id), JSON.stringify(rec));
+  return json({ ok: true, player: rec });
+}
+
+// "I got it" on a drop way, or taking that back if it was a misclick
+async function handleSnakesClaim(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  const now = Date.now();
+  const { body, member } = await snakesMember(request, env);
+  if (!member) return json({ ok: false, error: 'Unknown member.' }, 400);
+
+  const rec = (await env.CLAN_KV.get(snakesRecordKey(member.id), { type: 'json' })) || snakesFreshRecord();
+  const ways = snakesWays(rec);
+  const wayIndex = parseInt(body.way, 10);
+  const way = ways && ways[wayIndex];
+  if (!way || way.n) return json({ ok: false, error: 'That isn\'t a drop on this tile.' }, 400);
+
+  if (body.undo) {
+    if (!rec.cleared || rec.clearedWay !== wayIndex) return json({ ok: false, error: 'That drop isn\'t claimed.' }, 409);
+    rec.cleared = false;
+    delete rec.clearedWay;
+    snakesLog(rec, { ts: now, kind: 'undo', tile: rec.pos, way: wayIndex });
+  } else {
+    if (rec.cleared) return json({ ok: false, error: 'This tile is already cleared.' }, 409);
+    rec.cleared = true;
+    rec.clearedWay = wayIndex;
+    snakesLog(rec, { ts: now, kind: 'clear', tile: rec.pos, way: wayIndex, label: way.label, claimed: true });
+  }
+  await env.CLAN_KV.put(snakesRecordKey(member.id), JSON.stringify(rec));
+  return json({ ok: true, player: rec });
 }
 
 /* ---------------- OSRS hiscores proxy ---------------- */

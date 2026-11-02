@@ -402,6 +402,98 @@
 
   .save-note{font-size:.78rem; color:var(--text-dim); text-align:center; margin:10px 0 30px; text-shadow:var(--ts);}
 
+  /* Christmas Snakes & Ladders */
+  .sn-countdown{font-family:'Pixelify Sans',monospace; font-size:.95rem; color:var(--yellow); text-shadow:var(--ts); margin:-6px 0 14px;}
+  .sn-countdown span{color:var(--text-dim);}
+  .sn-members{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-bottom:14px;}
+  .sn-member{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 7px; align-items:center; padding:8px 10px; text-align:left; color:var(--text); background:var(--panel); border:2px solid var(--edge); border-radius:3px; box-shadow:var(--panel-lines); text-shadow:var(--ts);}
+  .sn-member:hover{filter:brightness(1.15);}
+  .sn-member.active{box-shadow:inset 0 0 0 1px var(--gold), 0 0 12px rgba(255,152,31,.3);}
+  .sn-mname{font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .sn-mpos{font-family:'Pixelify Sans',monospace; color:var(--yellow); font-size:.82rem;}
+  .sn-mstatus{grid-column:1 / -1; font-size:.76rem; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .sn-layout{display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; margin-bottom:18px;}
+  .sn-side .card{margin-bottom:14px;}
+  .sn-frame{border:3px solid var(--edge); border-radius:5px; padding:6px; background:linear-gradient(180deg, #4c1411, #17361f); box-shadow:var(--panel-lines);}
+  .sn-board{position:relative; display:grid; grid-template-columns:repeat(10,1fr); grid-template-rows:repeat(7,1fr); aspect-ratio:10/7; gap:2px;}
+  .sn-tile{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:0; padding:1px; overflow:hidden; color:var(--text); border:1px solid #000; border-radius:2px; box-shadow:inset 0 1px 0 rgba(255,255,255,.14); text-shadow:var(--ts);}
+  .sn-tile:hover{filter:brightness(1.25);}
+  .sn-tile.red{background:#6d2520;}
+  .sn-tile.green{background:#24522f;}
+  .sn-tile.cracker{background:#a9791a;}
+  .sn-tile.ladder{background:#3d8a3f;}
+  .sn-tile.snake{background:#a62a24;}
+  .sn-tile.irl{background:linear-gradient(180deg,#5f93b3,#2d5670); box-shadow:inset 0 4px 0 #eaf6ff, inset 0 -1px 0 rgba(0,0,0,.3);}
+  .sn-irlnote{font-size:.72rem; color:var(--text-dim); margin-top:2px;}
+  .sn-tile.start{background:#2f6fa8; box-shadow:inset 0 0 0 2px #cfe6ff;}
+  .sn-startnote{grid-row:7; grid-column:5 / -1; display:flex; align-items:center; padding-left:12px; font-family:'Pixelify Sans',monospace; font-size:clamp(.65rem,1.2vw,.95rem); color:var(--yellow); text-shadow:var(--ts);}
+  .sn-tile.finish{background:#d6a92c; box-shadow:inset 0 0 0 2px #fff3c0;}
+  .sn-tile img{max-width:62%; max-height:50%; object-fit:contain; flex:0 1 auto; min-height:0;}
+  .sn-num{position:absolute; top:1px; left:3px; font-family:'Pixelify Sans',monospace; font-size:clamp(.55rem,.95vw,.8rem); color:var(--yellow);}
+  .sn-name{font-size:clamp(.5rem,.8vw,.68rem); line-height:1.05; text-align:center; font-weight:600;}
+  .sn-lines{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+  .sn-ladder, .sn-snake{opacity:.55;} /* see-through so tile names show underneath */
+  .sn-ladder line{stroke:#f2c14e; stroke-width:4.5; stroke-linecap:round; filter:drop-shadow(1px 1px 0 #000);}
+  .sn-snake-base, .sn-snake-stripe{fill:none; stroke-width:9; stroke-linecap:round; stroke-linejoin:round;}
+  .sn-snake-base{stroke:#fff; filter:drop-shadow(1px 1px 0 #000);}
+  .sn-snake-stripe{stroke:#d3201f; stroke-dasharray:12 12;}
+  .sn-snake-head{fill:#d3201f; stroke:#fff; stroke-width:2.5;}
+  .sn-snake-eye{fill:#000;}
+  .sn-snow{position:absolute; inset:0; pointer-events:none; opacity:.55;
+    background-image:radial-gradient(1.6px 1.6px at 20px 30px,#fff,transparent),radial-gradient(1.2px 1.2px at 90px 80px,#fff,transparent),radial-gradient(2px 2px at 150px 20px,#fff,transparent),radial-gradient(1.2px 1.2px at 210px 120px,#fff,transparent),radial-gradient(1.6px 1.6px at 60px 160px,#fff,transparent);
+    background-size:240px 200px; animation:sn-snowfall 16s linear infinite;}
+  @keyframes sn-snowfall{to{background-position:40px 200px;}}
+  @media(prefers-reduced-motion:reduce){.sn-snow{animation:none;}}
+  .sn-token{position:absolute; width:clamp(16px,2.6vw,28px); aspect-ratio:1; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; border:2px solid #000; border-radius:50%; font-family:'Pixelify Sans',monospace; font-size:clamp(.55rem,1.1vw,.85rem); color:#fff; text-shadow:var(--ts); box-shadow:0 2px 3px rgba(0,0,0,.6); transition:left .2s ease, top .2s ease; pointer-events:none;}
+  .sn-token.me{outline:2px solid var(--yellow); z-index:2;}
+  .sn-turn h4{margin:0 0 10px;}
+  .sn-tilehead{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .sn-tilehead img{width:38px; height:38px; object-fit:contain;}
+  .sn-tileno{font-family:'Pixelify Sans',monospace; font-size:.8rem; color:var(--yellow); text-shadow:var(--ts);}
+  .sn-tilename{font-family:'Cinzel',serif; font-weight:700; color:var(--gold); text-shadow:var(--ts);}
+  .sn-msg{font-family:'Pixelify Sans',monospace; color:var(--yellow); text-shadow:var(--ts); margin-bottom:10px;}
+  .sn-done{padding:8px 10px; margin-bottom:10px; font-size:.88rem; background:var(--bg-deep); border:2px solid var(--edge); border-radius:3px; text-shadow:var(--ts);}
+  .sn-ways{display:flex; flex-direction:column; gap:4px;}
+  .sn-pickhint{text-align:left; margin:0 0 8px; font-size:.8rem;}
+  .sn-unlock{display:flex; gap:6px; margin-top:10px;}
+  .sn-unlock input{flex:1; min-width:0; padding:6px 8px; color:var(--text); background:#1d1611; border:2px solid var(--edge); border-radius:3px; font:inherit;}
+  .sn-unlockhint{text-align:left; margin:6px 0 0; font-size:.75rem;}
+  .sn-admin{display:flex; gap:8px; justify-content:flex-end; margin-top:10px;}
+  .sn-admin:empty{display:none;}
+  .sn-cards{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px;}
+  .sn-card{perspective:700px; min-height:120px; cursor:pointer;}
+  .sn-card.open{cursor:default;}
+  .sn-card-inner{position:relative; height:100%; min-height:120px; transition:transform .55s ease; transform-style:preserve-3d;}
+  .sn-card.open .sn-card-inner{transform:rotateY(180deg);}
+  .sn-card-face{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:8px 6px; text-align:center; border:2px solid var(--edge); border-radius:4px; backface-visibility:hidden; -webkit-backface-visibility:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 2px 4px rgba(0,0,0,.5); text-shadow:var(--ts);}
+  .sn-card-back{background:repeating-linear-gradient(45deg,#8d241e 0 9px,#76201b 9px 18px); color:var(--yellow); font-family:'Pixelify Sans',monospace; font-size:.8rem;}
+  .sn-card-back img{width:34px; height:34px; object-fit:contain;}
+  .sn-card:not(.open):hover .sn-card-back{filter:brightness(1.2);}
+  .sn-card-front{transform:rotateY(180deg); background:var(--panel); color:var(--text);}
+  .sn-cardlabel{font-size:.82rem; font-weight:600; line-height:1.15;}
+  @media(prefers-reduced-motion:reduce){.sn-card-inner{transition:none;}}
+  .sn-way{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:7px 9px; background:var(--bg-deep); border:2px solid var(--edge); border-radius:3px; text-shadow:var(--ts);}
+  .sn-waytype{font-family:'Pixelify Sans',monospace; font-size:.72rem; color:var(--gold);}
+  .sn-waylabel{flex:1 1 60%; font-size:.88rem;}
+  .sn-or{align-self:center; font-size:.72rem; font-style:italic; color:var(--text-dim);}
+  .sn-progress{flex:1 1 100%; height:8px; background:var(--bad); border:1px solid #000;}
+  .sn-progress i{display:block; height:100%; background:var(--good);}
+  .sn-count{flex:1 1 100%; text-align:right; font-family:'Pixelify Sans',monospace; font-size:.75rem; color:var(--yellow);}
+  .sn-rollrow{display:flex; align-items:center; gap:10px; margin-top:10px;}
+  .sn-dice{font-size:2.2rem; line-height:1; color:#fff;}
+  .sn-roll{flex:1; font-size:.95rem; padding:10px 12px;}
+  .sn-roll:disabled{cursor:not-allowed;}
+  .sn-feed{display:flex; flex-direction:column; gap:5px;}
+  .sn-feedrow{display:flex; justify-content:space-between; gap:12px; font-size:.88rem; text-shadow:var(--ts);}
+  .sn-feedtime{flex:none; color:var(--text-dim); font-size:.78rem;}
+  @media(max-width:980px){
+    .sn-layout{grid-template-columns:minmax(0,1fr);}
+  }
+  @media(max-width:560px){
+    .sn-name{display:none;}
+    .sn-tile img{max-height:70%; max-width:75%;}
+  }
+
   @media(max-width:720px){
     .topbar{padding:10px 16px;}
     main{padding:20px 16px 50px;}
@@ -532,6 +624,26 @@
     </details>
   </section>
 
+  <!-- CHRISTMAS SNAKES & LADDERS -->
+  <section class="page" id="page-snakes">
+    <div class="page-head"><h2>Christmas Snakes &amp; Ladders</h2><button class="back" onclick="go('home')">← Home</button></div>
+    <p class="page-intro">Roll, land on a tile and clear it before you roll again. KC and XP are checked against the hiscores and only count from when you land. Drops and IRL tiles are on your honour, so post a pic on the events page on Discord. Ladders take you up, candy cane snakes take you down, and a Christmas cracker deals you four tasks to pick from. First to Santa's Grotto wins.</p>
+    <div class="sn-countdown" id="snakesCountdown"></div>
+    <div class="sn-members" id="snakesMembers"></div>
+    <div class="sn-layout">
+      <div class="sn-frame"><div class="sn-board" id="snakesBoard"></div></div>
+      <div class="sn-side">
+        <div class="card sn-turn" id="snakesTurn"></div>
+        <div class="card sn-peek" id="snakesPeek"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h4>Recent Moves</h4>
+      <div class="sn-feed" id="snakesFeed"></div>
+      <div class="sn-admin" id="snakesAdmin"></div>
+    </div>
+  </section>
+
 </main>
 
 <div class="save-note">Data is shared and editable by anyone with this link — it saves automatically for the whole clan.</div>
@@ -546,6 +658,7 @@ const PAGES = [
   {id:'bosses', label:'Boss KCs', desc:'Kill counts across the team\'s bossing log, synced straight from the hiscores.', art:'Vorkath'},
   {id:'yeargoals', label:'Yearly Goals', desc:'Pick your own grinds for the year and cross them off as you go.', art:'Quest point cape detail'},
   {id:'content', label:'Boss of the Week', desc:'Spin for the team\'s boss of the week, then race for the most kills. Kill counts come live from the hiscores.', art:'Mystery box detail'},
+  {id:'snakes', label:'Christmas Snakes', desc:'Roll, clear your tile and race the team to Santa\'s Grotto. Watch out for the candy cane snakes.', art:'Santa hat detail'},
 ];
 
 const ICONS = {
@@ -911,6 +1024,7 @@ function go(pageId){
   if(pageId==='bosses') renderBosses();
   if(pageId==='yeargoals'){ renderYearGoalsControls(); renderYearGoals(); }
   if(pageId==='content') renderContent();
+  if(pageId==='snakes') openSnakes();
   if(pageId==='progress') renderProgress();
   else if(location.hash.startsWith('#progress')) history.replaceState(null, '', location.pathname + location.search);
   window.scrollTo({top:0, behavior:'smooth'});
@@ -942,6 +1056,13 @@ function homeTileStat(pageId){
     const rec = bossRaceRecord(wk, pick.entryId);
     const lead = rec && bossRaceStandings(rec)[0];
     return `<b>${escapeHtml(pick.name)}</b>` + (lead && lead.kills ? ` · ${escapeHtml(progShortName(lead.p))} leads with <b>${lead.kills.toLocaleString()}</b>` : '');
+  }
+  if(pageId==='snakes'){
+    if(!snakes || !snakes.started) return 'Opens <b>1 December</b>';
+    const lead = snakesStandings()[0];
+    if(!lead || !lead.rec.pos) return 'The board is open. Nobody\'s rolled yet';
+    return lead.rec.finished ? `<b>${escapeHtml(progShortName(lead.p))}</b> reached the Grotto first!`
+      : `<b>${escapeHtml(progShortName(lead.p))}</b> leads on tile <b>${lead.rec.pos}</b>`;
   }
   return '';
 }
@@ -2562,6 +2683,474 @@ document.addEventListener('click', (e)=>{
   if(e.target.closest(TILE_SOUND_SELECTOR)) playClickSound();
 });
 
+/* ---------------- CHRISTMAS SNAKES & LADDERS ----------------
+   The worker owns the game: the board, dice and every member's piece come
+   from /api/snakes, and the page only ever asks it to roll or claim. */
+const SNAKES_POLL_MS = 2 * 60 * 1000;
+const SNAKES_DICE = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+let snakes = null;
+let snakesBusy = false;   // a roll or claim is on its way or being animated
+let snakesTimer = null;
+let snakesShown = {};     // tile each piece is drawn on, which lags behind during a move
+let snakesPeekTile = null;
+let snakesMessage = '';
+let snakesBoardBuilt = false;
+activePlayer.snakes = 'p1';
+
+function snakesRec(pid){
+  return (snakes && snakes.players[pid]) || {pos:0, cleared:true, base:[], now:[], log:[], finished:null};
+}
+// finishers first in the order they got there, then furthest along
+function snakesStandings(){
+  return activePlayers().map(p=>({p, rec:snakesRec(p.id)})).sort((a,b)=>{
+    if(a.rec.finished && b.rec.finished) return a.rec.finished - b.rec.finished;
+    if(a.rec.finished || b.rec.finished) return a.rec.finished ? -1 : 1;
+    return b.rec.pos - a.rec.pos;
+  });
+}
+async function refreshSnakes(check){
+  try{
+    const res = await fetch('/api/snakes' + (check===false ? '?check=0' : ''), {cache:'no-store'});
+    const data = await res.json();
+    if(data.ok && !snakesBusy) snakes = data;
+  }catch(e){ /* keep what's on screen, the next poll will try again */ }
+}
+async function openSnakes(){
+  renderSnakes();
+  clearInterval(snakesTimer);
+  snakesTimer = setInterval(async ()=>{
+    if(!document.getElementById('page-snakes').classList.contains('active')) return clearInterval(snakesTimer);
+    if(document.hidden || snakesBusy) return;
+    await refreshSnakes();
+    renderSnakes();
+  }, SNAKES_POLL_MS);
+  await refreshSnakes();
+  renderSnakes();
+}
+
+/* the board is 10 tiles wide and winds upwards from tile 1 at the bottom left,
+   with a row below it for the start. Positions are in a 1000-wide space with
+   100 per row, so an 80-tile board is 1000 x 900. */
+function snakesRows(){
+  return Math.ceil((snakes.tiles.length - 1) / 10);
+}
+function snakesCell(n){
+  const rows = snakesRows();
+  if(n===0) return {x:50, y:rows*100+50, gridRow:rows+1, gridCol:1};
+  const row = Math.floor((n-1)/10), step = (n-1)%10;
+  const col = row%2 ? 9-step : step;
+  return {x:col*100+50, y:(rows-1-row)*100+50, gridRow:rows-row, gridCol:col+1};
+}
+// a snake's head sits above the middle of its tile, clear of the label
+function snakesHeadSpot(n){
+  const c = snakesCell(n);
+  return {x:c.x, y:c.y-24};
+}
+function snakesLadderSvg(a, b){
+  const dx = b.x-a.x, dy = b.y-a.y, len = Math.hypot(dx,dy);
+  const ux = dx/len, uy = dy/len, nx = -uy*9, ny = ux*9;
+  const rails = [1,-1].map(s=>`<line x1="${a.x+s*nx}" y1="${a.y+s*ny}" x2="${b.x+s*nx}" y2="${b.y+s*ny}"/>`).join('');
+  let rungs = '';
+  for(let d=18; d<len-6; d+=24){
+    const x = a.x+ux*d, y = a.y+uy*d;
+    rungs += `<line x1="${x+nx}" y1="${y+ny}" x2="${x-nx}" y2="${y-ny}"/>`;
+  }
+  return `<g class="sn-ladder">${rails}${rungs}</g>`;
+}
+function snakesSnakeSvg(head, tail){
+  const dx = tail.x-head.x, dy = tail.y-head.y, len = Math.hypot(dx,dy);
+  const nx = -dy/len, ny = dx/len, waves = Math.max(2, Math.round(len/90));
+  let d = `M${head.x} ${head.y}`;
+  for(let i=1; i<=48; i++){
+    const t = i/48, swing = Math.sin(t*waves*2*Math.PI)*13*(1-t*.5);
+    d += ` L${(head.x+dx*t+nx*swing).toFixed(1)} ${(head.y+dy*t+ny*swing).toFixed(1)}`;
+  }
+  return `<g class="sn-snake"><path class="sn-snake-base" d="${d}"/><path class="sn-snake-stripe" d="${d}"/>
+    <circle class="sn-snake-head" cx="${head.x}" cy="${head.y}" r="12"/><circle class="sn-snake-eye" cx="${head.x-4}" cy="${head.y-3}" r="2.4"/><circle class="sn-snake-eye" cx="${head.x+4}" cy="${head.y-3}" r="2.4"/></g>`;
+}
+function buildSnakesBoard(){
+  const tiles = snakes.tiles;
+  const cells = tiles.map((t,n)=>{
+    const c = snakesCell(n);
+    const kind = t.start ? 'start' : t.finish ? 'finish' : t.cracker ? 'cracker' : t.irl ? 'irl' : t.jump!=null ? (t.jump>n ? 'ladder' : 'snake') : (n%2 ? 'red' : 'green');
+    const place = `grid-row:${c.gridRow}; grid-column:${c.gridCol};`;
+    const art = t.jump!=null ? '' : `<img src="${wikiImageUrl(t.icon)}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`;
+    const num = `<span class="sn-num">${t.start ? 'Start' : n}</span>`;
+    const name = t.jump!=null ? (t.jump>n ? `Up to ${t.jump}` : `Down to ${t.jump}`) : t.name;
+    return `<button class="sn-tile ${kind}" data-tile="${n}" style="${place}" onclick="peekSnakesTile(${n})">${num}${art}<span class="sn-name">${escapeHtml(name)}</span></button>`;
+  }).join('');
+  const jumps = tiles.map((t,n)=> t.jump==null ? '' : t.jump>n ? snakesLadderSvg(snakesCell(n), snakesCell(t.jump)) : snakesSnakeSvg(snakesHeadSpot(n), snakesCell(t.jump))).join('');
+  const rows = snakesRows() + 1;
+  const board = document.getElementById('snakesBoard');
+  board.style.gridTemplateRows = `repeat(${rows},1fr)`;
+  board.style.aspectRatio = `10/${rows}`;
+  board.innerHTML = cells + `<div class="sn-startnote" style="grid-row:${rows};">⬅ Everyone starts here. Roll to begin!</div>`
+    + `<svg class="sn-lines" viewBox="0 0 1000 ${rows*100}" aria-hidden="true">${jumps}</svg><div class="sn-snow"></div><div id="snakesTokens"></div>`;
+  snakesBoardBuilt = true;
+}
+function renderSnakesTokens(){
+  const el = document.getElementById('snakesTokens');
+  if(!el) return;
+  const colors = playerColorMap(activePlayers());
+  const rows = snakesRows() + 1;
+  const onTile = {};
+  // one letter per piece, or two when members share a first letter (Drink DR, Diplomat DI)
+  const firsts = activePlayers().map(p=>progShortName(p)[0].toUpperCase());
+  const tag = p=>{
+    const name = progShortName(p).toUpperCase();
+    return firsts.filter(x=>x===name[0]).length > 1 ? name.slice(0,2) : name[0];
+  };
+  el.innerHTML = activePlayers().map(p=>{
+    const label = tag(p);
+    const n = snakesShown[p.id] ?? snakesRec(p.id).pos;
+    const i = onTile[n] = (onTile[n] ?? -1) + 1;
+    const c = snakesCell(n);
+    // pieces still at the start wait in a row beside the Start tile, so it stays readable;
+    // pieces sharing any other tile fan out
+    const [ox, oy] = n===0 ? [80 + i*48, 0] : [((i%3)-1)*24, (Math.floor(i/3)*20)-10];
+    return `<div class="sn-token${p.id===activePlayer.snakes?' me':''}" title="${escapeHtml(progShortName(p))}" style="left:${(c.x+ox)/10}%; top:${(c.y+oy)/rows}%; background:${colors[p.id]};${label.length>1?' font-size:clamp(.45rem,.8vw,.66rem); letter-spacing:-.5px;':''}">${escapeHtml(label)}</div>`;
+  }).join('');
+}
+function renderSnakesMembers(){
+  const colors = playerColorMap(activePlayers());
+  const medals = ['🥇','🥈','🥉'];
+  let finishers = 0;
+  document.getElementById('snakesMembers').innerHTML = snakesStandings().map(({p, rec})=>{
+    const status = rec.finished ? `${medals[finishers++] || '🏁'} At the Grotto`
+      : rec.pos===0 ? 'At the start'
+      : rec.cleared ? 'Ready to roll' : `On ${escapeHtml(snakes.tiles[rec.pos].name)}`;
+    return `<button class="sn-member${p.id===activePlayer.snakes?' active':''}" onclick="selectSnakesMember('${p.id}')">
+      <i class="cw-dot" style="background:${colors[p.id]}"></i>
+      <span class="sn-mname">${escapeHtml(progShortName(p))}</span>
+      <span class="sn-mpos">Tile ${rec.pos}</span>
+      <span class="sn-mstatus">${status}</span>
+    </button>`;
+  }).join('');
+}
+function selectSnakesMember(pid){
+  activePlayer.snakes = pid;
+  snakesMessage = '';
+  renderSnakes();
+}
+function peekSnakesTile(n){
+  snakesPeekTile = n;
+  renderSnakesPeek();
+}
+function snakesTileHead(t, n){
+  const art = t.jump==null ? `<img src="${wikiImageUrl(t.icon)}" alt="" referrerpolicy="no-referrer">` : '';
+  return `<div class="sn-tilehead">${art}<div><div class="sn-tileno">${t.start ? 'Start' : 'Tile '+n}</div><div class="sn-tilename">${escapeHtml(t.name)}</div></div></div>`;
+}
+// the ways a member can clear the tile they're on: a cracker's are the four it offered
+function snakesActiveWays(t, rec){
+  return t.cracker ? (rec && rec.options) || null : t.ways || null;
+}
+// only: show just that way (a cracker's picked task), keeping its index for progress
+function snakesWaysHtml(ways, rec, live, only){
+  return `<div class="sn-ways">` + ways.map((w,i)=>{
+    if(only!=null && i!==only) return '';
+    let extra = '';
+    if(live && w.n){
+      const done = Math.max(0, (rec.now[i]||0) - (rec.base[i]||0));
+      extra = `<div class="sn-progress"><i style="width:${Math.min(100, done/w.n*100)}%"></i></div>
+        <div class="sn-count">${Math.min(done, w.n).toLocaleString()} / ${w.n.toLocaleString()}</div>`;
+    } else if(live && !rec.cleared){
+      extra = `<button class="btn small" onclick="claimSnakesDrop(${i})" ${snakesBusy?'disabled':''}>${w.kind==='IRL' ? 'Done it! 📸' : 'I got it'}</button>`;
+    }
+    const type = w.skill ? 'XP' : w.n ? 'KC' : (w.kind || 'Drop');
+    // anything cleared on trust (drops, tasks, IRL) needs a picture as proof
+    const note = !w.n ? '<div class="sn-irlnote">📸 Post a pic on the events page on Discord.</div>' : '';
+    return (i && only==null ? '<div class="sn-or">or</div>' : '') +`<div class="sn-way"><span class="sn-waytype">${type}</span><span class="sn-waylabel">${escapeHtml(w.label)}</span>${note}${extra}</div>`;
+  }).join('') + `</div>`;
+}
+/* a cracker deals its four tasks face down. Each card is clicked to flip it, and
+   a task can only be picked once all four are showing. Which cards are turned
+   over is only kept in this browser, keyed by the landing, so a refresh or a
+   poll doesn't flip them back. */
+function snakesCardsKey(pid, rec){
+  return `snakesCards:${pid}:${rec.landed}`;
+}
+function snakesRevealed(pid, rec){
+  try{ return JSON.parse(localStorage.getItem(snakesCardsKey(pid, rec))) || []; }catch(e){ return []; }
+}
+function snakesCardsHint(all){
+  return all ? '🎁 Pick one task to clear. Your choice is final, and KC/XP counts from when you landed.'
+    : '🎁 You pulled a cracker! Click each card to reveal your four tasks, then pick one.';
+}
+function snakesCardsHtml(pid, rec){
+  const shown = snakesRevealed(pid, rec);
+  const all = rec.options.every((_, i)=> shown.includes(i));
+  const cards = rec.options.map((w, i)=>{
+    const type = w.skill ? 'XP' : w.n ? 'KC' : (w.kind || 'Drop');
+    return `<div class="sn-card${shown.includes(i) ? ' open' : ''}" data-card="${i}" onclick="revealSnakesCard(${i})">
+      <div class="sn-card-inner">
+        <div class="sn-card-face sn-card-back"><img src="${wikiImageUrl('Christmas cracker')}" alt="" referrerpolicy="no-referrer"><span>Click to reveal</span></div>
+        <div class="sn-card-face sn-card-front"><span class="sn-waytype">${type}</span><span class="sn-cardlabel">${escapeHtml(w.label)}</span>
+          <button class="btn small" onclick="event.stopPropagation(); pickSnakesCracker(${i})" ${all && !snakesBusy ? '' : 'disabled'}>Pick this</button></div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<p class="cw-hint sn-pickhint" id="snakesCardsHint">${snakesCardsHint(all)}</p><div class="sn-cards">${cards}</div>`;
+}
+// flips the card in place so the animation plays, without redrawing the panel
+function revealSnakesCard(i){
+  const pid = activePlayer.snakes;
+  const rec = snakesRec(pid);
+  if(!rec.options || rec.pick!=null) return;
+  const shown = snakesRevealed(pid, rec);
+  if(shown.includes(i)) return;
+  shown.push(i);
+  try{ localStorage.setItem(snakesCardsKey(pid, rec), JSON.stringify(shown)); }catch(e){}
+  const card = document.querySelector(`#snakesTurn .sn-card[data-card="${i}"]`);
+  if(card) card.classList.add('open');
+  [523, 659, 784].forEach((f, k)=> setTimeout(()=> playTone(f + i*40, 0.09, 'triangle', 0.07), k*70));
+  const all = rec.options.every((_, k)=> shown.includes(k));
+  if(all){
+    document.querySelectorAll('#snakesTurn .sn-card button').forEach(b=> b.disabled = snakesBusy);
+    const hint = document.getElementById('snakesCardsHint');
+    if(hint) hint.textContent = snakesCardsHint(true);
+  }
+}
+function renderSnakesTurn(){
+  const el = document.getElementById('snakesTurn');
+  const p = state.players.find(x=>x.id===activePlayer.snakes);
+  const rec = snakesRec(p.id);
+  const t = snakes.tiles[rec.pos];
+  const who = escapeHtml(progShortName(p));
+  const dice = `<div class="sn-dice" id="snakesDice">🎲</div>`;
+  const msg = snakesMessage ? `<div class="sn-msg">${escapeHtml(snakesMessage)}</div>` : '';
+
+  if(rec.finished){
+    el.innerHTML = `<h4>${who}</h4>${snakesTileHead(t, rec.pos)}${msg}<div class="sn-done">🎄 Reached the Grotto ${formatRaceStart(rec.finished)}</div>`;
+    return;
+  }
+  const canRoll = snakes.started && rec.cleared && !snakesBusy;
+  // a half-typed password survives the panel being redrawn by a poll
+  const typed = (document.getElementById('snakesPw') || {}).value || '';
+  const rollBtn = snakesPassword
+    ? `<div class="sn-rollrow">${dice}<button class="btn sn-roll" onclick="rollSnakes()" ${canRoll?'':'disabled'}>Roll for ${who}</button></div>`
+    : `<div class="sn-unlock"><input type="password" id="snakesPw" placeholder="Board password" value="${escapeHtml(typed)}" autocomplete="current-password" onkeydown="if(event.key==='Enter') unlockSnakes()">
+        <button class="btn small" onclick="unlockSnakes()" ${snakesBusy?'disabled':''}>Unlock</button></div>
+       <p class="cw-hint sn-unlockhint">Rolling is password protected. Ask the board keeper to roll for you.</p>`;
+  let body = '';
+  const ways = snakesActiveWays(t, rec);
+  if(ways){
+    const claimedDrop = rec.cleared && rec.clearedWay!=null && !ways[rec.clearedWay].n;
+    if(rec.cleared && rec.clearedWay!=null){
+      body = `<div class="sn-done">✔ Cleared with ${escapeHtml(ways[rec.clearedWay].label)}${claimedDrop ? ` <button class="btn ghost small" onclick="claimSnakesDrop(${rec.clearedWay}, true)" ${snakesBusy?'disabled':''}>Undo</button>` : ''}</div>`;
+    } else if(rec.cleared){
+      body = `<div class="sn-done">🎁 Nothing to do here, just roll</div>`;
+    } else if(t.cracker && rec.pick==null){
+      body = snakesCardsHtml(p.id, rec);
+    } else if(t.cracker){
+      body = snakesWaysHtml(ways, rec, snakes.started, rec.pick);
+    } else {
+      body = snakesWaysHtml(ways, rec, snakes.started);
+    }
+  } else if(t.cracker){
+    body = `<div class="sn-done">🎁 Nothing to do here, just roll</div>`;
+  }
+  el.innerHTML = `<h4>${who}</h4>${snakesTileHead(t, rec.pos)}${msg}${body}${rec.cleared || !snakesPassword ? rollBtn : ''}`;
+}
+function renderSnakesPeek(){
+  const el = document.getElementById('snakesPeek');
+  if(snakesPeekTile==null){
+    el.innerHTML = '<p class="cw-hint" style="margin:0;">Click any tile to see what it takes to clear.</p>';
+    return;
+  }
+  const t = snakes.tiles[snakesPeekTile];
+  let body = '';
+  if(t.ways) body = snakesWaysHtml(t.ways, null, false);
+  else if(t.jump!=null) body = `<p class="cw-hint" style="text-align:left; margin:0;">${t.jump>snakesPeekTile ? `Climb straight up to tile ${t.jump}.` : `Slide all the way back to tile ${t.jump}.`}</p>`;
+  else if(t.cracker) body = '<p class="cw-hint" style="text-align:left; margin:0;">Pull it and get four random tasks: two XP and two KC. Pick the one you want to clear.</p>';
+  else if(t.finish) body = '<p class="cw-hint" style="text-align:left; margin:0;">First one here wins. A roll past it still counts.</p>';
+  else body = '<p class="cw-hint" style="text-align:left; margin:0;">Everyone starts here.</p>';
+  el.innerHTML = snakesTileHead(t, snakesPeekTile) + body;
+}
+function snakesFeedText(pid, e){
+  const p = state.players.find(x=>x.id===pid);
+  const who = `<b>${escapeHtml(p ? progShortName(p) : pid)}</b>`;
+  // older entries have no label, so fall back to the tile's own way
+  const label = e.tile==null ? '' : e.label || ((snakes.tiles[e.tile].ways || [])[e.way] || {}).label || 'a task';
+  if(e.kind==='clear') return `${who} cleared <b>${escapeHtml(snakes.tiles[e.tile].name)}</b> with ${escapeHtml(label)}`;
+  if(e.kind==='pick') return `${who} pulled a cracker and picked <b>${escapeHtml(label)}</b>`;
+  if(e.kind==='undo') return `${who} took back their drop on <b>${escapeHtml(snakes.tiles[e.tile].name)}</b>`;
+  const hops = (e.path||[]).map(j=> j.type==='ladder' ? ` 🪜 climbed to ${j.to}` : j.type==='snake' ? ` 🐍 slid to ${j.to}` : ` 🎁 ${escapeHtml(j.say)}${j.to!==j.from?` (to ${j.to})`:''}`).join(',');
+  return `${who} rolled a ${e.roll} to tile ${e.land}${hops ? ','+hops : ''}`;
+}
+function renderSnakesFeed(){
+  const rows = activePlayers().flatMap(p=> (snakesRec(p.id).log||[]).map(e=>({pid:p.id, e})))
+    .sort((a,b)=> b.e.ts - a.e.ts).slice(0, 15);
+  document.getElementById('snakesFeed').innerHTML = rows.length
+    ? rows.map(r=>`<div class="sn-feedrow"><span>${snakesFeedText(r.pid, r.e)}</span><span class="sn-feedtime">${timeAgo(r.e.ts)}</span></div>`).join('')
+    : '<p class="cw-hint" style="text-align:left; margin:0;">No moves yet.</p>';
+}
+function renderSnakesCountdown(){
+  const el = document.getElementById('snakesCountdown');
+  if(snakes.started){ el.innerHTML = ''; return; }
+  const days = Math.ceil((snakes.start - Date.now()) / 86400000);
+  el.innerHTML = `🎄 The board opens ${formatRaceStart(snakes.start)} <span>· ${days} day${days===1?'':'s'} to go</span>`;
+}
+function renderSnakes(){
+  if(!snakes) return;
+  if(!snakesBoardBuilt) buildSnakesBoard();
+  renderSnakesCountdown();
+  renderSnakesMembers();
+  renderSnakesTokens();
+  renderSnakesTurn();
+  renderSnakesPeek();
+  renderSnakesFeed();
+  renderSnakesAdmin();
+}
+
+const snakesSleep = ms => new Promise(r=> setTimeout(r, ms));
+function moveSnakesToken(pid, n){
+  snakesShown[pid] = n;
+  renderSnakesTokens();
+}
+async function animateSnakesMove(pid, res){
+  const die = document.getElementById('snakesDice');
+  for(let i=0; i<8; i++){
+    if(die) die.textContent = SNAKES_DICE[Math.floor(Math.random()*6)];
+    playTone(300+Math.random()*200, 0.04, 'square', 0.04);
+    await snakesSleep(70);
+  }
+  if(die) die.textContent = SNAKES_DICE[res.roll-1];
+  await snakesSleep(350);
+  for(let n=res.from+1; n<=res.land; n++){
+    moveSnakesToken(pid, n);
+    playTone(440+n*6, 0.07, 'triangle', 0.07);
+    await snakesSleep(230);
+  }
+  for(const hop of res.path){
+    snakesMessage = hop.type==='ladder' ? `A ladder! Up to tile ${hop.to}`
+      : hop.type==='snake' ? `A snake! Back down to tile ${hop.to}` : hop.say;
+    renderSnakesTurnMessage();
+    await snakesSleep(500);
+    if(hop.to!==hop.from) moveSnakesToken(pid, hop.to);
+    [hop.type==='snake' ? 330 : 523, hop.type==='snake' ? 220 : 784].forEach((f,i)=> setTimeout(()=> playTone(f, 0.16, 'triangle', 0.09), i*130));
+    await snakesSleep(650);
+  }
+}
+// the turn panel is still showing the old tile mid-move, so only its message changes
+function renderSnakesTurnMessage(){
+  const el = document.getElementById('snakesTurn');
+  let line = el.querySelector('.sn-msg');
+  if(!line){
+    line = document.createElement('div');
+    line.className = 'sn-msg';
+    el.querySelector('.sn-tilehead').after(line);
+  }
+  line.textContent = snakesMessage;
+}
+async function postSnakes(path, payload){
+  try{
+    const res = await fetch(path, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(payload)});
+    return await res.json();
+  }catch(e){ return {ok:false, error:'Couldn\'t reach the server. Try again in a minute.'}; }
+}
+/* rolling and resetting need the board password. It's checked by the worker
+   (it lives in a Worker secret, never in this page) and remembered in this
+   browser once it works. */
+let snakesPassword = (()=>{ try{ return localStorage.getItem('snakesPassword') || ''; }catch(e){ return ''; } })();
+let snakesResetArmed = 0;
+function setSnakesPassword(pw){
+  snakesPassword = pw;
+  try{ pw ? localStorage.setItem('snakesPassword', pw) : localStorage.removeItem('snakesPassword'); }catch(e){}
+}
+async function unlockSnakes(){
+  const input = document.getElementById('snakesPw');
+  const pw = input ? input.value : '';
+  if(!pw || snakesBusy) return;
+  snakesBusy = true;
+  const res = await postSnakes('/api/snakes/auth', {password: pw});
+  snakesBusy = false;
+  if(res.ok){ setSnakesPassword(pw); snakesMessage = '🔓 Unlocked. You can roll for anyone.'; }
+  else { snakesMessage = res.error || 'Wrong board password.'; if(input) input.value = ''; }
+  renderSnakes();
+}
+function lockSnakes(){
+  setSnakesPassword('');
+  snakesMessage = '';
+  renderSnakes();
+}
+// two clicks within a few seconds, so a stray click can't wipe the board
+async function resetSnakesBoard(){
+  if(snakesBusy) return;
+  if(Date.now() - snakesResetArmed > 4000){
+    snakesResetArmed = Date.now();
+    renderSnakesAdmin();
+    setTimeout(renderSnakesAdmin, 4100);
+    return;
+  }
+  snakesResetArmed = 0;
+  snakesBusy = true;
+  const res = await postSnakes('/api/snakes/reset', {password: snakesPassword});
+  snakesBusy = false;
+  if(res.ok){
+    snakes.players = {};
+    snakesShown = {};
+    snakesMessage = '🎄 Board reset. Everyone is back in Lumbridge.';
+    await refreshSnakes(false);
+  } else {
+    if(res.auth===false) setSnakesPassword('');
+    snakesMessage = res.error || 'The reset didn\'t go through.';
+  }
+  renderSnakes();
+}
+function renderSnakesAdmin(){
+  const el = document.getElementById('snakesAdmin');
+  if(!el) return;
+  if(!snakesPassword){ el.innerHTML = ''; return; }
+  const armed = Date.now() - snakesResetArmed <= 4000;
+  el.innerHTML = `<button class="btn ghost small" onclick="resetSnakesBoard()" ${snakesBusy?'disabled':''}>${armed ? '⚠ Click again to reset everyone' : 'Reset board'}</button>
+    <button class="btn ghost small" onclick="lockSnakes()">Lock rolling</button>`;
+}
+async function rollSnakes(){
+  if(snakesBusy) return;
+  const pid = activePlayer.snakes;
+  snakesBusy = true;
+  snakesMessage = '';
+  renderSnakesTurn();
+  const res = await postSnakes('/api/snakes/roll', {pid, password: snakesPassword});
+  if(res.auth===false) setSnakesPassword('');
+  if(res.ok){
+    await animateSnakesMove(pid, res);
+    snakes.players[pid] = res.player;
+    delete snakesShown[pid];
+    const t = snakes.tiles[res.player.pos];
+    snakesMessage = t.finish ? 'Santa\'s Grotto! 🎄' : `Rolled a ${res.roll}`;
+    if(t.finish) [523,659,784,1047].forEach((f,i)=> setTimeout(()=> playTone(f, i===3 ? 0.35 : 0.12, 'triangle', 0.09), i*110));
+  } else {
+    snakesMessage = res.error || 'The roll didn\'t go through.';
+  }
+  snakesBusy = false;
+  renderSnakes();
+}
+async function pickSnakesCracker(option){
+  if(snakesBusy) return;
+  const pid = activePlayer.snakes;
+  snakesBusy = true;
+  snakesMessage = '';
+  renderSnakesTurn();
+  const res = await postSnakes('/api/snakes/pick', {pid, option});
+  if(res.ok) snakes.players[pid] = res.player;
+  else snakesMessage = res.error || 'That didn\'t go through.';
+  snakesBusy = false;
+  renderSnakes();
+}
+async function claimSnakesDrop(way, undo){
+  if(snakesBusy) return;
+  const pid = activePlayer.snakes;
+  snakesBusy = true;
+  snakesMessage = '';
+  renderSnakesTurn();
+  const res = await postSnakes('/api/snakes/claim', {pid, way, undo:!!undo});
+  if(res.ok) snakes.players[pid] = res.player;
+  else snakesMessage = res.error || 'That didn\'t go through.';
+  snakesBusy = false;
+  renderSnakes();
+}
+
 /* ---------------- INIT ---------------- */
 async function init(){
   buildNav();
@@ -2570,6 +3159,7 @@ async function init(){
   await loadState();
   buildHomeTiles();
   loadBossRace().then(()=>{ if(document.getElementById('page-home').classList.contains('active')) buildHomeTiles(); });
+  refreshSnakes(false).then(()=>{ if(document.getElementById('page-home').classList.contains('active')) buildHomeTiles(); });
   renderGimRank();
   renderBosses();
 
