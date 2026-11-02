@@ -483,7 +483,7 @@ async function announceRaceResults(env, now) {
    only written on a roll, a claim or a tile being cleared, not on progress. */
 
 const SNAKES_KEY_PREFIX = 'snakes-';
-const SNAKES_START = Date.UTC(2026, 11, 1);
+const SNAKES_START = Date.UTC(2026, 10, 2); // opened early, on 2 November
 const SNAKES_LOG_MAX = 60;
 
 const shortCount = n => n >= 1e6 ? (n / 1e6) + 'M' : n >= 1000 ? (n / 1000) + 'k' : String(n);
