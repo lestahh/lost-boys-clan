@@ -627,7 +627,7 @@
   <!-- CHRISTMAS SNAKES & LADDERS -->
   <section class="page" id="page-snakes">
     <div class="page-head"><h2>Christmas Snakes &amp; Ladders</h2><button class="back" onclick="go('home')">← Home</button></div>
-    <p class="page-intro">Roll, land on a tile and clear it before you roll again. KC and XP are checked against the hiscores and only count from when you land. Drops and IRL tiles are on your honour, so post a pic on the events page on Discord. Ladders take you up, candy cane snakes take you down, and a Christmas cracker deals you four tasks to pick from. First to Santa's Grotto wins.</p>
+    <p class="page-intro">Roll, land on a tile and clear it before you roll again. KC and XP are checked against the hiscores and only count from when you land. Drops and IRL tiles are on your honour, so post a pic on the events page on Discord. Ladders take you up, candy cane snakes take you down, and a Christmas cracker deals you four tasks to pick from. Get the boss's pet on a boss tile and it's cleared on the spot, so roll again! 🐾 First to Santa's Grotto wins.</p>
     <div class="sn-countdown" id="snakesCountdown"></div>
     <div class="sn-members" id="snakesMembers"></div>
     <div class="sn-layout">
@@ -2854,7 +2854,7 @@ function snakesWaysHtml(ways, rec, live, only){
       extra = `<div class="sn-progress"><i style="width:${Math.min(100, done/w.n*100)}%"></i></div>
         <div class="sn-count">${Math.min(done, w.n).toLocaleString()} / ${w.n.toLocaleString()}</div>`;
     } else if(live && !rec.cleared){
-      extra = `<button class="btn small" onclick="claimSnakesDrop(${i})" ${snakesBusy?'disabled':''}>${w.kind==='IRL' ? 'Done it! 📸' : 'I got it'}</button>`;
+      extra = `<button class="btn small" onclick="claimSnakesDrop(${i})" ${snakesBusy?'disabled':''}>${w.kind==='IRL' ? 'Done it! 📸' : w.kind==='Pet' ? 'Got the pet! 🐾' : 'I got it'}</button>`;
     }
     const type = w.skill ? 'XP' : w.n ? 'KC' : (w.kind || 'Drop');
     // anything cleared on trust (drops, tasks, IRL) needs a picture as proof
