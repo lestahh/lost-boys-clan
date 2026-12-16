@@ -3242,6 +3242,8 @@ let sotwConfirm = null; // skill waiting on a second click to replace one with X
 let sotwChoosing = false;
 let sotwRolling = null; // skill shown while the roll animates
 let sotwTimer = null;
+let sotwDiscordSent = null; // {week, skill, ts}: what was last announced
+let sotwDiscordBusy = false;
 
 function utcMonday(ts){
   const d = new Date(ts);
@@ -3371,6 +3373,34 @@ function rollSotwSkill(){
   };
   step();
 }
+function sotwDiscordButton(wk, pick){
+  if(sotwDiscordSent && sotwDiscordSent.week===wk && sotwDiscordSent.skill===pick.skill){
+    return `<button class="btn" disabled style="cursor:default">✓ Sent to Discord</button>`;
+  }
+  return `<button class="btn" onclick="sendSotwToDiscord()" ${sotwDiscordBusy || sotwBusy || sotwRolling ? 'disabled' : ''}>${sotwDiscordBusy ? 'Sending…' : '📣 Send to Discord'}</button>`;
+}
+async function loadSotwDiscordSent(){
+  sotwDiscordSent = await apiGet('discord-sotw-sent');
+  renderSotwPick();
+}
+async function sendSotwToDiscord(){
+  const pick = sotwPick(sotwWeek());
+  if(!pick || sotwDiscordBusy) return;
+  if(!confirm(`Ping @everyone on Discord with this week's skill: ${pick.skill}?`)) return;
+  sotwDiscordBusy = true;
+  sotwMessage = '';
+  renderSotwPick();
+  try{
+    const res = await fetch('/api/discord/sotw-pick', {method:'POST', headers:{'content-type':'application/json'}, body:'{}'});
+    const data = await res.json().catch(()=> ({}));
+    if(data.sent) sotwDiscordSent = data.sent;
+    if(!data.ok && !data.already) sotwMessage = data.error || 'Couldn\'t send it to Discord.';
+  }catch(e){
+    sotwMessage = 'Couldn\'t reach the server to send it to Discord.';
+  }
+  sotwDiscordBusy = false;
+  renderSotwPick();
+}
 function toggleSotwChoosing(){
   sotwChoosing = !sotwChoosing;
   sotwConfirm = null;
@@ -3403,7 +3433,8 @@ function renderSotwPick(){
         <div class="sw-pick-sub">${sub}</div>
       </div>
       <div class="sw-actions">
-        <button class="btn" ${disabled} onclick="rollSotwSkill()">🎲 ${pick ? 'Re-roll' : 'Roll a skill'}</button>
+        <button class="btn${pick ? ' ghost' : ''}" ${disabled} onclick="rollSotwSkill()">🎲 ${pick ? 'Re-roll' : 'Roll a skill'}</button>
+        ${pick && !sotwRolling ? sotwDiscordButton(wk, pick) : ''}
         ${pick ? `<button class="btn ghost small" ${disabled} onclick="toggleSotwChoosing()">${sotwChoosing ? 'Close' : 'Change skill'}</button>` : ''}
       </div>
     </div>${grid}${msg}`;
@@ -3501,6 +3532,7 @@ function renderSotw(){
 }
 function openSotw(){
   renderSotw();
+  loadSotwDiscordSent();
   refreshSotw();
   clearInterval(sotwTimer);
   sotwTimer = setInterval(()=>{

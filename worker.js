@@ -31,6 +31,10 @@ export default {
       return handleSotwPick(request, env);
     }
 
+    if (url.pathname === '/api/discord/sotw-pick' && request.method === 'POST') {
+      return handleSotwAnnounce(request, env);
+    }
+
     if (url.pathname === '/api/snakes' && request.method === 'GET') {
       return handleSnakes(request, env);
     }
@@ -103,7 +107,7 @@ async function handleDataPost(request, env) {
   // Ladders game are the worker's alone, so the page can't re-ping everyone,
   // fake kills or pick its own dice rolls
   if (key === GROUP_PICK_SENT_KEY || key === BOSS_RACE_KEY || key === RACE_RESULTS_SENT_KEY || key.startsWith(SNAKES_KEY_PREFIX)
-      || key === SOTW_PICKS_KEY || key === SOTW_RACE_KEY || key === SOTW_RESULTS_SENT_KEY) {
+      || key === SOTW_PICKS_KEY || key === SOTW_RACE_KEY || key === SOTW_RESULTS_SENT_KEY || key === SOTW_SENT_KEY) {
     return json({ error: 'read-only key' }, 403);
   }
 
@@ -497,6 +501,7 @@ async function announceRaceResults(env, now) {
 const SOTW_PICKS_KEY = 'sotw-picks';
 const SOTW_RACE_KEY = 'sotw-race';
 const SOTW_RESULTS_SENT_KEY = 'discord-sotw-results';
+const SOTW_SENT_KEY = 'discord-sotw-sent'; // {week, skill, ts}: the last skill announced
 const SOTW_MIN_XP = 100000;
 const SOTW_PLACE_POINTS = [3, 2]; // anyone else over the minimum gets 1
 const SOTW_SKILLS = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting',
@@ -651,6 +656,53 @@ async function handleSotwPick(request, env) {
     console.error('skill of the week: snapshot failed — ' + (e && e.stack || e));
     return json({ ok: true, week, picks, race: null, checked: null, now });
   }
+}
+
+/* "Send to Discord" on the page: announces this week's skill with an
+   @everyone, like the boss wheel's. Each skill goes out once a week (a
+   change of skill can be announced too), with a minute's cooldown. */
+async function handleSotwAnnounce(request, env) {
+  const webhook = env.DISCORD_SOTW_WEBHOOK || env.DISCORD_GROUP_WEBHOOK;
+  if (!webhook) return json({ ok: false, error: 'The Discord webhook isn\'t set up on the server yet.' }, 500);
+  if (!env.CLAN_KV) return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+
+  const now = Date.now();
+  const week = mondayOf(now);
+  const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
+  const pick = picks.weeks && picks.weeks[week];
+  if (!pick) return json({ ok: false, error: 'No skill has been picked for this week yet.' }, 400);
+
+  const sent = (await env.CLAN_KV.get(SOTW_SENT_KEY, { type: 'json' })) || {};
+  if (sent.week === week && sent.skill === pick.skill) {
+    return json({ ok: false, already: true, error: pick.skill + ' has already been sent to Discord.', sent });
+  }
+  if (sent.ts && now - sent.ts < GROUP_PICK_COOLDOWN_MS) {
+    return json({ ok: false, error: 'Something was just sent. Give it a minute before sending again.' }, 429);
+  }
+
+  const changed = sent.week === week;
+  const payload = {
+    content: '@everyone :bar_chart: **' + (changed ? 'Change of skill!' : 'Skill of the Week!') + '**',
+    allowed_mentions: { parse: ['everyone'] },
+    embeds: [{
+      title: pick.skill,
+      url: SITE_URL,
+      description: 'This week\'s skill is **' + pick.skill + '**! Every bit of ' + pick.skill + ' XP until Sunday night counts.\n\n'
+        + ':first_place: Most XP: **3 pts**\n:second_place: Second: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**',
+      color: 0x3ddc4a,
+      thumbnail: { url: wikiIconUrl(pick.skill + ' icon') },
+      footer: { text: 'Lost Boys Clan · Week of ' + weekRangeLabel(week) + ' · Under 100k XP scores nothing' }
+    }]
+  };
+  const res = await fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    console.error('skill of the week announce: post failed — ' + res.status + ' ' + text);
+    return json({ ok: false, error: 'Discord didn\'t accept the message (status ' + res.status + ').' }, 502);
+  }
+  const record = { week, skill: pick.skill, ts: now };
+  await env.CLAN_KV.put(SOTW_SENT_KEY, JSON.stringify(record));
+  return json({ ok: true, sent: record });
 }
 
 async function runSotwCron(env, now) {
