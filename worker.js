@@ -508,6 +508,25 @@ const SOTW_SKILLS = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Pr
   'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer',
   'Farming', 'Runecraft', 'Hunter', 'Construction', 'Sailing'];
 let lastSotwCheck = null; // {week, skill, at}
+// rounds that run longer than a week, keyed by their first Monday: the first
+// one covers Christmas and New Year, then it's weekly from 4 January.
+// Keep in step with SOTW_LONG_ROUNDS in index.html.
+const SOTW_LONG_ROUNDS = { '2026-12-21': 14 };
+
+// a round is keyed by its first Monday (UTC); most last 7 days
+function sotwRoundEnd(week) {
+  return Date.parse(week + 'T00:00:00Z') + (SOTW_LONG_ROUNDS[week] || 7) * 86400000;
+}
+function sotwRoundOf(ts) {
+  for (const k of Object.keys(SOTW_LONG_ROUNDS)) {
+    if (ts >= Date.parse(k + 'T00:00:00Z') && ts < sotwRoundEnd(k)) return k;
+  }
+  return mondayOf(ts);
+}
+function sotwRoundLabel(week) {
+  const start = new Date(week + 'T00:00:00Z'), end = new Date(sotwRoundEnd(week) - 86400000);
+  return start.getUTCDate() + ' ' + MONTHS[start.getUTCMonth()] + ' – ' + end.getUTCDate() + ' ' + MONTHS[end.getUTCMonth()];
+}
 
 // {xp} (null when unranked in the skill), or null if the lookup failed.
 // The hiscores throw the odd 502, so a failed lookup gets two more tries
@@ -536,7 +555,7 @@ async function updateSotw(env, week, now, shareRecent) {
   const race = (await env.CLAN_KV.get(SOTW_RACE_KEY, { type: 'json' })) || { weeks: {} };
   race.weeks = race.weeks || {};
   const start = Date.parse(week + 'T00:00:00Z');
-  const end = start + WEEK_MS;
+  const end = sotwRoundEnd(week);
   if (now < start || now > end + RACE_GRACE_MS) return { race, checked: null };
 
   const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
@@ -581,7 +600,7 @@ async function updateSotw(env, week, now, shareRecent) {
 
 // this week, plus last week while its grace period is still running
 function sotwLiveWeeks(now) {
-  return [...new Set([mondayOf(now - RACE_GRACE_MS), mondayOf(now)])];
+  return [...new Set([sotwRoundOf(now - RACE_GRACE_MS), sotwRoundOf(now)])];
 }
 
 // members with a starting XP, most gained first, with the points they've earned
@@ -612,10 +631,10 @@ async function handleSotw(request, env) {
     for (const week of sotwLiveWeeks(now)) {
       const r = await updateSotw(env, week, now, true);
       race = r.race;
-      if (week === mondayOf(now)) checked = r.checked;
+      if (week === sotwRoundOf(now)) checked = r.checked;
     }
     const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || { weeks: {} };
-    return json({ ok: true, week: mondayOf(now), picks, race, checked, now });
+    return json({ ok: true, week: sotwRoundOf(now), weekEnd: sotwRoundEnd(sotwRoundOf(now)), picks, race, checked, now });
   } catch (e) {
     console.error('skill of the week: update failed — ' + (e && e.stack || e));
     return json({ ok: false, error: 'Couldn\'t check the hiscores.' }, 502);
@@ -632,7 +651,7 @@ async function handleSotwPick(request, env) {
   if (!skill) return json({ ok: false, error: 'That isn\'t a skill.' }, 400);
 
   const now = Date.now();
-  const week = mondayOf(now);
+  const week = sotwRoundOf(now);
   const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
   picks.weeks = picks.weeks || {};
   const current = picks.weeks[week];
@@ -651,10 +670,10 @@ async function handleSotwPick(request, env) {
   }
   try {
     const { race, checked } = await updateSotw(env, week, now, false);
-    return json({ ok: true, week, picks, race, checked, now });
+    return json({ ok: true, week, weekEnd: sotwRoundEnd(week), picks, race, checked, now });
   } catch (e) {
     console.error('skill of the week: snapshot failed — ' + (e && e.stack || e));
-    return json({ ok: true, week, picks, race: null, checked: null, now });
+    return json({ ok: true, week, weekEnd: sotwRoundEnd(week), picks, race: null, checked: null, now });
   }
 }
 
@@ -667,10 +686,11 @@ async function handleSotwAnnounce(request, env) {
   if (!env.CLAN_KV) return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
 
   const now = Date.now();
-  const week = mondayOf(now);
+  const week = sotwRoundOf(now);
   const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
   const pick = picks.weeks && picks.weeks[week];
   if (!pick) return json({ ok: false, error: 'No skill has been picked for this week yet.' }, 400);
+  const long = SOTW_LONG_ROUNDS[week];
 
   const sent = (await env.CLAN_KV.get(SOTW_SENT_KEY, { type: 'json' })) || {};
   if (sent.week === week && sent.skill === pick.skill) {
@@ -687,11 +707,12 @@ async function handleSotwAnnounce(request, env) {
     embeds: [{
       title: pick.skill,
       url: SITE_URL,
-      description: 'This week\'s skill is **' + pick.skill + '**! Every bit of ' + pick.skill + ' XP until Sunday night counts.\n\n'
+      description: (long ? 'This is a **' + long / 7 + '-week special**, running until Sunday ' + sotwRoundLabel(week).split(' – ')[1] + '. The skill is **' : 'This week\'s skill is **')
+        + pick.skill + '**! Every bit of ' + pick.skill + ' XP until Sunday night counts.\n\n'
         + ':first_place: Most XP: **3 pts**\n:second_place: Second: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**',
       color: 0x3ddc4a,
       thumbnail: { url: wikiIconUrl(pick.skill + ' icon') },
-      footer: { text: 'Lost Boys Clan · Week of ' + weekRangeLabel(week) + ' · Under 100k XP scores nothing' }
+      footer: { text: 'Lost Boys Clan · ' + sotwRoundLabel(week) + ' · Under 100k XP scores nothing' }
     }]
   };
   const res = await fetch(webhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
@@ -720,8 +741,9 @@ async function announceSotwResults(env, now) {
   // its own channel's webhook (Worker secret), else the group channel
   const webhook = env.DISCORD_SOTW_WEBHOOK || env.DISCORD_GROUP_WEBHOOK;
   if (!webhook) return;
-  const week = mondayOf(now - WEEK_MS);
-  const end = Date.parse(week + 'T00:00:00Z') + WEEK_MS;
+  // the round that was running just before this Monday started
+  const week = sotwRoundOf(Date.parse(mondayOf(now) + 'T00:00:00Z') - 1);
+  const end = sotwRoundEnd(week);
   if (now < end + RACE_RESULTS_DELAY_MS || now > end + RACE_RESULTS_DELAY_MS + RACE_RESULTS_WINDOW_MS) return;
 
   const sent = (await env.CLAN_KV.get(SOTW_RESULTS_SENT_KEY, { type: 'json' })) || {};
@@ -767,7 +789,7 @@ async function announceSotwResults(env, now) {
         + '\n\n**Leaderboard**\n' + board.map(b => '**' + b.name + '** ' + b.pts + ' pt' + (b.pts === 1 ? '' : 's')).join(' · '),
       color: 0x3ddc4a,
       thumbnail: { url: wikiIconUrl(skill + ' icon') },
-      footer: { text: 'Lost Boys Clan · Week of ' + weekRangeLabel(week) + ' · 3 pts 1st, 2 pts 2nd, 1 pt for 100k+ XP' }
+      footer: { text: 'Lost Boys Clan · ' + sotwRoundLabel(week) + ' · 3 pts 1st, 2 pts 2nd, 1 pt for 100k+ XP' }
     }]
   };
 

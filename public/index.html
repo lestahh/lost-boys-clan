@@ -3245,20 +3245,34 @@ let sotwTimer = null;
 let sotwDiscordSent = null; // {week, skill, ts}: what was last announced
 let sotwDiscordBusy = false;
 
+// rounds longer than a week, keyed by their first Monday (keep in step with
+// the worker's SOTW_LONG_ROUNDS): the first covers Christmas and New Year
+const SOTW_LONG_ROUNDS = {'2026-12-21': 14};
+function sotwRoundEnd(wk){ return Date.parse(wk+'T00:00:00Z') + (SOTW_LONG_ROUNDS[wk] || 7) * 86400000; }
+function sotwRoundOf(ts){
+  for(const k of Object.keys(SOTW_LONG_ROUNDS)) if(ts >= Date.parse(k+'T00:00:00Z') && ts < sotwRoundEnd(k)) return k;
+  return utcMonday(ts);
+}
+function sotwRoundLabel(wk){
+  const days = SOTW_LONG_ROUNDS[wk] || 7;
+  const [y,m,d] = wk.split('-').map(Number);
+  const start = new Date(y, m-1, d), end = new Date(y, m-1, d + days - 1);
+  return `${start.getDate()} ${MONTH_NAMES[start.getMonth()]} – ${end.getDate()} ${MONTH_NAMES[end.getMonth()]}`;
+}
 function utcMonday(ts){
   const d = new Date(ts);
   d.setUTCHours(0,0,0,0);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay()+6) % 7));
   return d.toISOString().slice(0,10);
 }
-function sotwWeek(){ return (sotw && sotw.week) || utcMonday(Date.now()); }
+function sotwWeek(){ return (sotw && sotw.week) || sotwRoundOf(Date.now()); }
 function sotwPick(wk){ return (sotw && sotw.picks && sotw.picks.weeks && sotw.picks.weeks[wk]) || null; }
 function sotwRecord(wk){
   const pick = sotwPick(wk);
   const week = pick && sotw.race && sotw.race.weeks && sotw.race.weeks[wk];
   return (week && week.entries && week.entries[pick.skill]) || null;
 }
-function sotwWeekOver(wk){ return Date.now() > Date.parse(wk+'T00:00:00Z') + 7*86400000 + SOTW_GRACE_MS; }
+function sotwWeekOver(wk){ return Date.now() > sotwRoundEnd(wk) + SOTW_GRACE_MS; }
 function skillIcon(skill){ return wikiImageUrl(skill + ' icon'); }
 function shortXp(n){
   if(n >= 1e6) return (n/1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/,'') + 'M';
@@ -3307,7 +3321,7 @@ function sotwRecentSkills(){
 
 async function loadSotw(){
   const [picks, race] = await Promise.all([apiGet('sotw-picks'), apiGet('sotw-race')]);
-  if(!sotw) sotw = {week: utcMonday(Date.now()), picks: picks || {weeks:{}}, race: race || {weeks:{}}, checked: 0};
+  if(!sotw) sotw = {week: sotwRoundOf(Date.now()), picks: picks || {weeks:{}}, race: race || {weeks:{}}, checked: 0};
 }
 function applySotw(data){
   sotw = {week: data.week, picks: data.picks || {weeks:{}}, race: data.race || (sotw && sotw.race) || {weeks:{}},
@@ -3418,7 +3432,7 @@ function renderSotwPick(){
   const disabled = sotwBusy || sotwRolling ? 'disabled' : '';
   const sub = sotwRolling ? 'Rolling…'
     : sotwBusy ? 'Taking everyone\'s starting XP…'
-    : pick ? `Picked ${formatRaceStart(pick.ts)}. XP counts from then until Sunday night.`
+    : pick ? `Picked ${formatRaceStart(pick.ts)}. XP counts from then until Sunday ${sotwRoundLabel(wk).split(' – ')[1]} at midnight.`
     : 'No skill yet this week. Roll for one or pick it yourselves.';
   const grid = (!pick || sotwChoosing) ? `<div class="sw-grid">${SKILLS.map(s=>
     `<button class="sw-skill${pick && pick.skill===s ? ' current' : ''}${recent.has(s) ? ' recent' : ''}" ${disabled} onclick="setSotwSkill('${s}')" title="${recent.has(s) ? 'Picked in the last few weeks' : ''}">
@@ -3516,7 +3530,7 @@ function renderSotwHistory(){
     const result = !rec ? '<span class="none">No race that week</span>'
       : !rows.length ? '<span class="none">Nobody gained any XP</span>'
       : rows.map(r=> `<span class="cw-hkill${r.place===0 && r.points ? ' win' : ''}">${r.place===0 && r.points ? '🏆 ' : ''}<b>${escapeHtml(progShortName(r.p))}</b> ${shortXp(r.gain)}${r.points ? ` (+${r.points})` : ''}</span>`).join('');
-    return `<div class="cw-hrow"><div class="when">${weekLabel(k)}</div><div class="cw-hmembers">
+    return `<div class="cw-hrow"><div class="when">${sotwRoundLabel(k)}</div><div class="cw-hmembers">
       <div class="cw-hmember"><img src="${skillIcon(pick.skill)}" alt="" referrerpolicy="no-referrer"><span>${escapeHtml(pick.skill)}</span></div>
       ${result}
     </div></div>`;
@@ -3524,7 +3538,12 @@ function renderSotwHistory(){
 }
 
 function renderSotw(){
-  document.getElementById('sotwWeekLabel').innerHTML = `Week of ${weekLabel(sotwWeek())} <span>· resets Monday</span>`;
+  const wk = sotwWeek();
+  const nextRound = utcMonday(Date.now() + 7*86400000);
+  const upcoming = SOTW_LONG_ROUNDS[nextRound] && !SOTW_LONG_ROUNDS[wk] ? ` <span>· next round is a ${SOTW_LONG_ROUNDS[nextRound]/7}-week special, ${sotwRoundLabel(nextRound)}</span>` : '';
+  document.getElementById('sotwWeekLabel').innerHTML = SOTW_LONG_ROUNDS[wk]
+    ? `🎄 ${SOTW_LONG_ROUNDS[wk]/7}-week special: ${sotwRoundLabel(wk)} <span>· weekly rounds from Monday ${sotwRoundLabel(utcMonday(sotwRoundEnd(wk))).split(' – ')[0]}</span>`
+    : `Week of ${sotwRoundLabel(wk)} <span>· resets Monday</span>${upcoming}`;
   renderSotwPick();
   renderSotwRace();
   renderSotwBoard();
