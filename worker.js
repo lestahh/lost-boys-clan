@@ -23,6 +23,14 @@ export default {
       return handleBossRace(request, env);
     }
 
+    if (url.pathname === '/api/sotw' && request.method === 'GET') {
+      return handleSotw(request, env);
+    }
+
+    if (url.pathname === '/api/sotw/pick' && request.method === 'POST') {
+      return handleSotwPick(request, env);
+    }
+
     if (url.pathname === '/api/snakes' && request.method === 'GET') {
       return handleSnakes(request, env);
     }
@@ -94,7 +102,8 @@ async function handleDataPost(request, env) {
   // the Discord announce bookkeeping, the race standings and the Snakes &
   // Ladders game are the worker's alone, so the page can't re-ping everyone,
   // fake kills or pick its own dice rolls
-  if (key === GROUP_PICK_SENT_KEY || key === BOSS_RACE_KEY || key === RACE_RESULTS_SENT_KEY || key.startsWith(SNAKES_KEY_PREFIX)) {
+  if (key === GROUP_PICK_SENT_KEY || key === BOSS_RACE_KEY || key === RACE_RESULTS_SENT_KEY || key.startsWith(SNAKES_KEY_PREFIX)
+      || key === SOTW_PICKS_KEY || key === SOTW_RACE_KEY || key === SOTW_RESULTS_SENT_KEY) {
     return json({ error: 'read-only key' }, 403);
   }
 
@@ -392,6 +401,8 @@ async function runBossRaceCron(env) {
   }
   try { await announceRaceResults(env, now); }
   catch (e) { console.error('boss race results: failed — ' + (e && e.stack || e)); }
+  try { await runSotwCron(env, now); }
+  catch (e) { console.error('skill of the week cron: failed — ' + (e && e.stack || e)); }
 }
 
 /* ---------------- Boss of the Week results to Discord ----------------
@@ -468,6 +479,257 @@ async function announceRaceResults(env, now) {
     return;
   }
   await env.CLAN_KV.put(RACE_RESULTS_SENT_KEY, JSON.stringify({ week, ts: now }));
+}
+
+/* ---------------- Skill of the Week ----------------
+   One skill a week for the whole team. Picking it snapshots everyone's XP
+   in that skill from the hiscores, and every bit of XP gained from then until
+   Sunday night (UTC) counts. Points for the all-time leaderboard: 3 for the
+   most XP, 2 for second, 1 for anyone else who took part, but only gains of
+   100k XP or more score at all. Tied members share a place.
+   sotw-picks  {weeks:{<monday>:{skill, ts}}}
+   sotw-race   {weeks:{<monday>:{entries:{<skill>:{start, base:{pid:xp}, now:{pid:xp}, ts}}}}}
+   Both are the worker's alone (the page can't write them), and they're
+   separate keys so the cron writing XP can never undo a change of skill.
+   Like the boss race, switching skill and back carries on that skill's
+   race, and KV is only written when someone's XP moves. */
+
+const SOTW_PICKS_KEY = 'sotw-picks';
+const SOTW_RACE_KEY = 'sotw-race';
+const SOTW_RESULTS_SENT_KEY = 'discord-sotw-results';
+const SOTW_MIN_XP = 100000;
+const SOTW_PLACE_POINTS = [3, 2]; // anyone else over the minimum gets 1
+const SOTW_SKILLS = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting',
+  'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer',
+  'Farming', 'Runecraft', 'Hunter', 'Construction', 'Sailing'];
+let lastSotwCheck = null; // {week, skill, at}
+
+// {xp} (null when unranked in the skill), or null if the lookup failed.
+// The hiscores throw the odd 502, so a failed lookup gets two more tries
+// rather than leaving someone without a starting XP until the next check.
+async function fetchSkillXp(rsn, skill) {
+  let res;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise(r => setTimeout(r, 600 * attempt));
+    res = await fetch('https://secure.runescape.com/m=hiscore_oldschool/index_lite.json?player=' + encodeURIComponent(rsn)).catch(() => null);
+    if (res && (res.ok || res.status === 404)) break;
+  }
+  if (!res) return null;
+  if (res.status === 404) return { xp: null };
+  if (!res.ok) return null;
+  const data = await res.json();
+  const s = (data.skills || []).find(x => String(x.name).toLowerCase() === skill.toLowerCase());
+  return { xp: s && s.xp >= 0 ? s.xp : null };
+}
+
+async function sotwRoster(env) {
+  const roster = ((await env.CLAN_KV.get('players-data', { type: 'json' })) || {}).players || [];
+  return roster.filter(p => p && p.id && String(p.rsn || '').trim());
+}
+
+async function updateSotw(env, week, now, shareRecent) {
+  const race = (await env.CLAN_KV.get(SOTW_RACE_KEY, { type: 'json' })) || { weeks: {} };
+  race.weeks = race.weeks || {};
+  const start = Date.parse(week + 'T00:00:00Z');
+  const end = start + WEEK_MS;
+  if (now < start || now > end + RACE_GRACE_MS) return { race, checked: null };
+
+  const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
+  const pick = picks.weeks && picks.weeks[week];
+  if (!pick || !SOTW_SKILLS.includes(pick.skill)) return { race, checked: null };
+
+  const wk = race.weeks[week] || { entries: {} };
+  wk.entries = wk.entries || {};
+  let rec = wk.entries[pick.skill];
+  if (!rec && now > end) return { race, checked: null }; // too late to start one
+  const recent = lastSotwCheck;
+  if (rec && shareRecent && recent && recent.week === week && recent.skill === pick.skill && now - recent.at < 30 * 1000) {
+    return { race, checked: recent.at };
+  }
+  let changed = false;
+  if (!rec) {
+    rec = { start: now, base: {}, now: {}, ts: now };
+    changed = true;
+  }
+
+  const members = await sotwRoster(env);
+  lastSotwCheck = { week, skill: pick.skill, at: now };
+  const results = await Promise.all(members.map(p => fetchSkillXp(String(p.rsn).trim(), pick.skill).catch(() => null)));
+  members.forEach((p, i) => {
+    const r = results[i];
+    // lookup failed, or not ranked in the skill yet: no starting XP until
+    // they are, otherwise their whole total would count as gained
+    if (!r || r.xp == null) return;
+    if (rec.base[p.id] == null) { rec.base[p.id] = r.xp; rec.now[p.id] = r.xp; changed = true; }
+    else if (rec.now[p.id] !== r.xp) { rec.now[p.id] = r.xp; changed = true; }
+  });
+
+  if (changed) {
+    rec.ts = now;
+    wk.entries[pick.skill] = rec;
+    race.weeks[week] = wk;
+    Object.keys(race.weeks).sort().slice(0, -RACE_KEEP_WEEKS).forEach(k => { delete race.weeks[k]; });
+    await env.CLAN_KV.put(SOTW_RACE_KEY, JSON.stringify(race));
+  }
+  return { race, checked: now };
+}
+
+// this week, plus last week while its grace period is still running
+function sotwLiveWeeks(now) {
+  return [...new Set([mondayOf(now - RACE_GRACE_MS), mondayOf(now)])];
+}
+
+// members with a starting XP, most gained first, with the points they've earned
+function sotwStandings(rec, members) {
+  const rows = members
+    .filter(p => rec && rec.base && rec.base[p.id] != null)
+    .map(p => {
+      const xp = rec.now && rec.now[p.id] != null ? rec.now[p.id] : rec.base[p.id];
+      return { p, gain: Math.max(0, xp - rec.base[p.id]) };
+    })
+    .sort((a, b) => b.gain - a.gain);
+  let place = 0;
+  rows.forEach((r, i) => {
+    if (i > 0 && r.gain < rows[i - 1].gain) place = i; // ties share a place
+    r.place = place;
+    r.points = r.gain >= SOTW_MIN_XP ? (SOTW_PLACE_POINTS[place] || 1) : 0;
+  });
+  return rows;
+}
+
+async function handleSotw(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  const now = Date.now();
+  try {
+    let race = null, checked = null;
+    for (const week of sotwLiveWeeks(now)) {
+      const r = await updateSotw(env, week, now, true);
+      race = r.race;
+      if (week === mondayOf(now)) checked = r.checked;
+    }
+    const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || { weeks: {} };
+    return json({ ok: true, week: mondayOf(now), picks, race, checked, now });
+  } catch (e) {
+    console.error('skill of the week: update failed — ' + (e && e.stack || e));
+    return json({ ok: false, error: 'Couldn\'t check the hiscores.' }, 502);
+  }
+}
+
+async function handleSotwPick(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  let body;
+  try { body = await request.json(); } catch (e) { body = {}; }
+  const skill = SOTW_SKILLS.find(s => s === body.skill);
+  if (!skill) return json({ ok: false, error: 'That isn\'t a skill.' }, 400);
+
+  const now = Date.now();
+  const week = mondayOf(now);
+  const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
+  picks.weeks = picks.weeks || {};
+  const current = picks.weeks[week];
+  if (!current || current.skill !== skill) {
+    // once someone has XP on the board, switching needs a second click
+    if (current && !body.force) {
+      const race = (await env.CLAN_KV.get(SOTW_RACE_KEY, { type: 'json' })) || {};
+      const rec = race.weeks && race.weeks[week] && race.weeks[week].entries && race.weeks[week].entries[current.skill];
+      if (sotwStandings(rec, await sotwRoster(env)).some(r => r.gain > 0)) {
+        return json({ ok: false, confirm: true, error: 'The team has already gained ' + current.skill + ' XP this week.' });
+      }
+    }
+    picks.weeks[week] = { skill, ts: now };
+    Object.keys(picks.weeks).sort().slice(0, -RACE_KEEP_WEEKS).forEach(k => { delete picks.weeks[k]; });
+    await env.CLAN_KV.put(SOTW_PICKS_KEY, JSON.stringify(picks));
+  }
+  try {
+    const { race, checked } = await updateSotw(env, week, now, false);
+    return json({ ok: true, week, picks, race, checked, now });
+  } catch (e) {
+    console.error('skill of the week: snapshot failed — ' + (e && e.stack || e));
+    return json({ ok: true, week, picks, race: null, checked: null, now });
+  }
+}
+
+async function runSotwCron(env, now) {
+  for (const week of sotwLiveWeeks(now)) {
+    try { await updateSotw(env, week, now); }
+    catch (e) { console.error('skill of the week cron: ' + week + ' failed — ' + (e && e.stack || e)); }
+  }
+  await announceSotwResults(env, now);
+}
+
+/* Monday morning, alongside the boss results: last week's XP, the points it
+   gave out and the all-time leaderboard. Posted once (discord-sotw-results),
+   retried for up to two days if Discord is down. */
+async function announceSotwResults(env, now) {
+  // its own channel's webhook (Worker secret), else the group channel
+  const webhook = env.DISCORD_SOTW_WEBHOOK || env.DISCORD_GROUP_WEBHOOK;
+  if (!webhook) return;
+  const week = mondayOf(now - WEEK_MS);
+  const end = Date.parse(week + 'T00:00:00Z') + WEEK_MS;
+  if (now < end + RACE_RESULTS_DELAY_MS || now > end + RACE_RESULTS_DELAY_MS + RACE_RESULTS_WINDOW_MS) return;
+
+  const sent = (await env.CLAN_KV.get(SOTW_RESULTS_SENT_KEY, { type: 'json' })) || {};
+  if (sent.week === week) return;
+
+  const picks = ((await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {}).weeks || {};
+  const raceWeeks = ((await env.CLAN_KV.get(SOTW_RACE_KEY, { type: 'json' })) || {}).weeks || {};
+  const recFor = k => picks[k] && raceWeeks[k] && raceWeeks[k].entries && raceWeeks[k].entries[picks[k].skill];
+  const rec = recFor(week);
+  if (!rec) return; // no skill that week
+
+  const members = await sotwRoster(env);
+  const rows = sotwStandings(rec, members);
+  if (!rows.length) return;
+  const skill = picks[week].skill;
+  const medals = [':first_place:', ':second_place:', ':third_place:'];
+  const lines = rows.map(r => {
+    const badge = r.gain > 0 && r.place < 3 ? medals[r.place] : '`' + (r.place + 1) + '.`';
+    return badge + ' **' + memberName(r.p) + '** — ' + r.gain.toLocaleString('en-GB') + ' XP'
+      + (r.points ? ' · +' + r.points + ' pt' + (r.points === 1 ? '' : 's') : '');
+  });
+
+  // all-time points over every finished week up to and including this one
+  const totals = {};
+  Object.keys(picks).filter(k => k <= week).forEach(k => {
+    const r = recFor(k);
+    if (r) sotwStandings(r, members).forEach(s => { totals[s.p.id] = (totals[s.p.id] || 0) + s.points; });
+  });
+  const board = members.map(p => ({ name: memberName(p), pts: totals[p.id] || 0 })).sort((a, b) => b.pts - a.pts);
+
+  const winners = rows.filter(r => r.place === 0 && r.points);
+  const joint = list => list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0];
+  const payload = {
+    embeds: [{
+      title: winners.length > 1 ? ':trophy: Joint Skill of the Week winners: ' + joint(winners.map(r => memberName(r.p))) + '!'
+        : winners.length ? ':trophy: ' + memberName(winners[0].p) + ' wins Skill of the Week!'
+        : 'Skill of the Week: nobody hit 100k XP',
+      url: SITE_URL,
+      description: (winners.length
+        ? 'Most **' + skill + '** XP last week, with **' + winners[0].gain.toLocaleString('en-GB') + '**.'
+        : 'Nobody gained 100k **' + skill + '** XP last week, so no points this time.')
+        + '\n\n' + lines.join('\n')
+        + '\n\n**Leaderboard**\n' + board.map(b => '**' + b.name + '** ' + b.pts + ' pt' + (b.pts === 1 ? '' : 's')).join(' · '),
+      color: 0x3ddc4a,
+      thumbnail: { url: wikiIconUrl(skill + ' icon') },
+      footer: { text: 'Lost Boys Clan · Week of ' + weekRangeLabel(week) + ' · 3 pts 1st, 2 pts 2nd, 1 pt for 100k+ XP' }
+    }]
+  };
+
+  const res = await fetch(webhook, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    console.error('skill of the week results: post failed — ' + res.status + ' ' + text);
+    return;
+  }
+  await env.CLAN_KV.put(SOTW_RESULTS_SENT_KEY, JSON.stringify({ week, ts: now }));
 }
 
 /* ---------------- Christmas Snakes & Ladders ----------------

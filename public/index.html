@@ -378,6 +378,42 @@
   .br-kills{text-align:right; font-size:.85rem; color:var(--text-dim);}
   .br-kills b{font-family:'Pixelify Sans',monospace; font-size:1.15rem; color:var(--yellow); font-weight:400;}
   .br-kc{text-align:right; font-family:'Pixelify Sans',monospace; font-size:.75rem; color:var(--text-dim);}
+  /* skill of the week */
+  .sw-pick{display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+  .sw-big{width:72px; height:72px; flex:none; display:flex; align-items:center; justify-content:center; border:2px solid var(--edge); border-radius:4px; background:var(--bg-deep); box-shadow:inset 0 0 12px rgba(0,0,0,.6);}
+  .sw-big img{width:46px; height:46px; object-fit:contain; image-rendering:pixelated; filter:drop-shadow(2px 2px 0 rgba(0,0,0,.6));}
+  .sw-big.rolling{box-shadow:inset 0 0 12px rgba(0,0,0,.6), 0 0 18px rgba(255,152,31,.45);}
+  .sw-pick-text{flex:1; min-width:180px;}
+  .sw-pick-name{font-family:'Cinzel',serif; font-size:1.8rem; font-weight:900; color:var(--gold); line-height:1.1; text-shadow:2px 2px 0 #000;}
+  .sw-pick-sub{font-family:'Pixelify Sans',monospace; font-size:.82rem; color:var(--text-dim); text-shadow:var(--ts); margin-top:3px;}
+  .sw-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .sw-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:6px; margin-top:16px;}
+  .sw-skill{display:flex; align-items:center; gap:8px; padding:6px 8px; font-size:.82rem; color:var(--text); text-shadow:var(--ts); cursor:pointer; text-align:left;
+    background:linear-gradient(180deg, #3b3227, #2a231b); border:2px solid var(--edge); border-radius:3px; box-shadow:inset 0 1px 0 #5a4c39;}
+  .sw-skill:hover:not(:disabled){filter:brightness(1.2); color:#fff;}
+  .sw-skill:disabled{cursor:wait; filter:grayscale(.5) brightness(.8);}
+  .sw-skill img{width:22px; height:22px; object-fit:contain; image-rendering:pixelated; flex:none;}
+  .sw-skill.current{box-shadow:inset 0 1px 0 #5a4c39, 0 0 0 2px var(--gold); color:var(--gold);}
+  .sw-skill.recent{opacity:.55;}
+  .sw-skill small{display:block; font-size:.62rem; color:var(--text-dim);}
+  .sw-msg{margin-top:12px; padding:10px 12px; border:2px solid var(--edge); border-radius:3px; background:var(--bg-deep); font-size:.85rem; text-shadow:var(--ts); display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  .sw-msg span{flex:1; min-width:200px;}
+  .sw-row{grid-template-columns:34px 150px minmax(0,1fr) 120px 92px;}
+  .sw-bar{position:relative; overflow:visible;}
+  .sw-bar i{border-radius:1px;}
+  .sw-bar .min{position:absolute; top:-4px; bottom:-4px; width:0; border-left:2px dashed var(--yellow); z-index:1; filter:drop-shadow(0 0 2px #000);}
+  .sw-pts{text-align:right; font-family:'Pixelify Sans',monospace; font-size:.8rem; color:var(--text-dim);}
+  .sw-pts b{display:inline-block; min-width:34px; text-align:center; padding:1px 6px; border:1px solid #000; border-radius:3px; font-size:1rem; font-weight:400; color:#1a1208; background:var(--gold);}
+  .sw-pts b.p2{background:#c9c9c9;} .sw-pts b.p1{background:#b07a46;}
+  .sw-board{display:flex; flex-direction:column; gap:6px;}
+  .sw-brow{display:grid; grid-template-columns:34px minmax(0,1fr) 70px 46px 46px 120px; gap:12px; align-items:center; padding:8px 10px; border:2px solid var(--edge); border-radius:3px; background:var(--bg-deep); text-shadow:var(--ts);}
+  .sw-brow.head{background:none; border-color:transparent; padding-top:0; padding-bottom:0; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim);}
+  .sw-brow.lead{box-shadow:inset 0 0 0 1px var(--gold), 0 0 14px rgba(255,152,31,.25);}
+  .sw-brow .num{text-align:center; font-family:'Pixelify Sans',monospace; color:var(--text-dim);}
+  .sw-brow .tot{text-align:right; font-family:'Pixelify Sans',monospace; font-size:1.3rem; color:var(--yellow);}
+  .sw-brow .tot small{font-size:.7rem; color:var(--text-dim);}
+  .sw-brow .live{font-size:.7rem; color:var(--good); display:block; line-height:1.1; white-space:nowrap;}
+  .sw-rules{font-size:.8rem; color:var(--text-dim); text-shadow:var(--ts); margin:12px 0 0;}
   .cw-hkill{color:var(--text-dim);}
   .cw-hkill b{color:var(--text); font-weight:600;}
   .cw-hkill.win b{color:var(--gold);}
@@ -509,6 +545,9 @@
     .br-row{grid-template-columns:30px minmax(0,1fr) auto; row-gap:4px;}
     .br-bar{grid-column:2 / -1; grid-row:2;}
     .br-kc{display:none;}
+    .sw-row .sw-pts{grid-column:3; grid-row:1;}
+    .sw-row .br-kills{grid-column:2 / -1; grid-row:3; text-align:left;}
+    .sw-brow{grid-template-columns:30px minmax(0,1fr) 44px 34px 34px 92px; gap:8px;}
     .cw-erow .icon-in{display:none;}
     .cw-ruled ul{grid-template-columns:1fr;}
     .cw-group-body{grid-template-columns:1fr;}
@@ -624,6 +663,26 @@
     </details>
   </section>
 
+  <!-- SKILL OF THE WEEK -->
+  <section class="page" id="page-sotw">
+    <div class="page-head"><h2>Skill of the Week</h2><button class="back" onclick="go('home')">← Home</button></div>
+    <p class="page-intro">One skill a week for the whole team. Once it's picked, every bit of XP you gain in it until Sunday night counts, pulled live from the hiscores. Most XP takes <b>3 points</b>, second place gets <b>2</b>, and everyone else who puts in at least <b>100k XP</b> gets <b>1</b> for taking part. Points stack up on the leaderboard week after week.</p>
+    <div class="cw-week" id="sotwWeekLabel"></div>
+    <div class="card" id="sotwPick"></div>
+    <div class="card">
+      <h4>XP Race</h4>
+      <div id="sotwRace"></div>
+    </div>
+    <div class="card">
+      <h4>Leaderboard</h4>
+      <div id="sotwBoard"></div>
+    </div>
+    <div class="card">
+      <h4>Past Weeks</h4>
+      <div class="cw-history" id="sotwHistory"></div>
+    </div>
+  </section>
+
   <!-- CHRISTMAS SNAKES & LADDERS -->
   <section class="page" id="page-snakes">
     <div class="page-head"><h2>Christmas Snakes &amp; Ladders</h2><button class="back" onclick="go('home')">← Home</button></div>
@@ -658,6 +717,7 @@ const PAGES = [
   {id:'bosses', label:'Boss KCs', desc:'Kill counts across the team\'s bossing log, synced straight from the hiscores.', art:'Vorkath'},
   {id:'yeargoals', label:'Yearly Goals', desc:'Pick your own grinds for the year and cross them off as you go.', art:'Quest point cape detail'},
   {id:'content', label:'Boss of the Week', desc:'Spin for the team\'s boss of the week, then race for the most kills. Kill counts come live from the hiscores.', art:'Mystery box detail'},
+  {id:'sotw', label:'Skill of the Week', desc:'One skill a week for the whole team. Most XP takes 3 points, second gets 2, and anyone with 100k+ gets 1.', art:'Max cape detail'},
   {id:'snakes', label:'Christmas Snakes', desc:'Roll, clear your tile and race the team to Santa\'s Grotto. Watch out for the candy cane snakes.', art:'Santa hat detail'},
 ];
 
@@ -685,16 +745,16 @@ const PIXEL_GRID = [
 ];
 const PIXEL_PALETTES = [
   {H:'#c94b3f', A:'#a83730', W:'#d8b24a', name:'Red'},
-  {H:'#3f7fc9', A:'#2f5da3', W:'#e6d98a', name:'Blue'},
-  {H:'#d0569a', A:'#a83d7a', W:'#f0d0e0', name:'Pink'},
+  {H:'#3ddc4a', A:'#28a834', W:'#e6d98a', name:'Bright green'},
+  {H:'#22408f', A:'#16296a', W:'#c8d4f0', name:'Dark blue'},
   {H:'#c9a23f', A:'#a8842f', W:'#d8d8d8', name:'Gold'},
   {H:'#8a4fc9', A:'#6a3aa8', W:'#c9b8e6', name:'Purple'}
 ];
-// Fixed team colours: Allegiance (Leicester) = blue, BristoI (Bristol) = red, Drink = pink (not a fan of green)
+// Fixed team colours: Allegiance = bright green, BristoI (Bristol) = red, Drink = dark blue
 const PLAYER_PALETTE_BY_NAME = {
-  'allegiance': 1, // blue
+  'allegiance': 1, // bright green
   'bristoi': 0,    // red
-  'drink': 2       // pink
+  'drink': 2       // dark blue
 };
 function pixelCharSVG(palette){
   const cell = 4;
@@ -815,7 +875,7 @@ function defaultState(){
       {id:'p2', rsn:'BristoI', tz:'BST'},
       {id:'p3', rsn:'GIM Drink', tz:'BST'},
       {id:'p4', rsn:'GIM Diplomat', tz:'EST (UTC-5)'},
-      {id:'p5', rsn:'Seaworthsbag', tz:'EST (UTC-5)'}
+      {id:'p5', rsn:'GIM SiegeBag', tz:'BST'}
     ],
     bosses: DEFAULT_BOSSES.slice(),
     bossKc: {},
@@ -1025,6 +1085,7 @@ function go(pageId){
   if(pageId==='yeargoals'){ renderYearGoalsControls(); renderYearGoals(); }
   if(pageId==='content') renderContent();
   if(pageId==='snakes') openSnakes();
+  if(pageId==='sotw') openSotw();
   if(pageId==='progress') renderProgress();
   else if(location.hash.startsWith('#progress')) history.replaceState(null, '', location.pathname + location.search);
   window.scrollTo({top:0, behavior:'smooth'});
@@ -1057,6 +1118,14 @@ function homeTileStat(pageId){
     const lead = rec && bossRaceStandings(rec)[0];
     return `<b>${escapeHtml(pick.name)}</b>` + (lead && lead.kills ? ` · ${escapeHtml(progShortName(lead.p))} leads with <b>${lead.kills.toLocaleString()}</b>` : '');
   }
+  if(pageId==='sotw'){
+    const wk = sotwWeek();
+    const pick = sotwPick(wk);
+    if(!pick) return 'No skill picked yet this week';
+    const rec = sotwRecord(wk);
+    const lead = rec && sotwStandings(rec)[0];
+    return `<b>${escapeHtml(pick.skill)}</b>` + (lead && lead.gain ? ` · ${escapeHtml(progShortName(lead.p))} leads with <b>${shortXp(lead.gain)}</b> XP` : '');
+  }
   if(pageId==='snakes'){
     if(!snakes || !snakes.started) return 'Opens <b>1 December</b>';
     const lead = snakesStandings()[0];
@@ -1087,7 +1156,7 @@ function allSlots(){ return state.players; } // includes empty 5th slot for edit
 function renderPlayerTabs(containerId, key, onSelect){
   const el = document.getElementById(containerId);
   el.innerHTML = allSlots().map(p=>{
-    const label = p.rsn.trim() || 'Open Slot — click to add';
+    const label = progShortName(p) || 'Open Slot — click to add';
     const cls = (activePlayer[key]===p.id ? 'active' : '') + (p.rsn.trim()==='' ? ' empty-slot' : '');
     return `<button class="${cls}" onclick="selectPlayer('${key}','${p.id}')">${label}${p.tz!=='BST'?`<span class="tz">${p.tz}</span>`:''}</button>`;
   }).join('');
@@ -1108,7 +1177,7 @@ function renderBosses(){
   const players = activePlayers();
   document.getElementById('bossHiscoreLinks').innerHTML = players.map(p=>
     `<span class="row" style="gap:6px;">
-       <button class="btn small" onclick="syncBossesForPlayer('${p.id}', this)">⟳ ${p.rsn}</button>
+       <button class="btn small" onclick="syncBossesForPlayer('${p.id}', this)">⟳ ${progShortName(p)}</button>
        <a class="btn ghost small" style="text-decoration:none;" target="_blank" rel="noopener"
           href="https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal?user1=${encodeURIComponent(p.rsn)}">↗</a>
      </span>`).join('');
@@ -3151,6 +3220,295 @@ async function claimSnakesDrop(way, undo){
   renderSnakes();
 }
 
+/* ---------------- SKILL OF THE WEEK ----------------
+   The worker owns all of it (KV sotw-picks and sotw-race, which the page
+   can't write): picking a skill goes through /api/sotw/pick, which takes
+   everyone's starting XP, and /api/sotw checks the hiscores again. A cron on
+   the worker keeps it going when nobody has the page open. Weeks are Monday
+   to Sunday in UTC (midnight UK time in winter), so the week key comes from
+   the worker. Points, worked out the same way as the worker's Discord post:
+   3 for the most XP, 2 for second, 1 for anyone else with 100k+, nothing
+   under 100k. Tied members share a place. */
+const SOTW_MIN_XP = 100000;
+const SOTW_PLACE_POINTS = [3, 2];
+const SOTW_POLL_MS = 3 * 60 * 1000;
+const SOTW_GRACE_MS = 20 * 60 * 1000;
+const SOTW_RECENT_WEEKS = 4; // the random roll skips skills picked this recently
+let sotw = null;        // {week, picks:{weeks}, race:{weeks}, checked}
+let sotwStatus = '';    // 'loading' | 'error' | ''
+let sotwBusy = false;   // a pick is being saved
+let sotwMessage = '';
+let sotwConfirm = null; // skill waiting on a second click to replace one with XP on it
+let sotwChoosing = false;
+let sotwRolling = null; // skill shown while the roll animates
+let sotwTimer = null;
+
+function utcMonday(ts){
+  const d = new Date(ts);
+  d.setUTCHours(0,0,0,0);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay()+6) % 7));
+  return d.toISOString().slice(0,10);
+}
+function sotwWeek(){ return (sotw && sotw.week) || utcMonday(Date.now()); }
+function sotwPick(wk){ return (sotw && sotw.picks && sotw.picks.weeks && sotw.picks.weeks[wk]) || null; }
+function sotwRecord(wk){
+  const pick = sotwPick(wk);
+  const week = pick && sotw.race && sotw.race.weeks && sotw.race.weeks[wk];
+  return (week && week.entries && week.entries[pick.skill]) || null;
+}
+function sotwWeekOver(wk){ return Date.now() > Date.parse(wk+'T00:00:00Z') + 7*86400000 + SOTW_GRACE_MS; }
+function skillIcon(skill){ return wikiImageUrl(skill + ' icon'); }
+function shortXp(n){
+  if(n >= 1e6) return (n/1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/,'') + 'M';
+  if(n >= 1000) return Math.floor(n/1000) + 'k';
+  return String(n);
+}
+// members with a starting XP, most gained first, with their place and points
+function sotwStandings(rec){
+  const rows = activePlayers().filter(p=> rec && rec.base && rec.base[p.id] != null).map(p=>{
+    const xp = rec.now && rec.now[p.id] != null ? rec.now[p.id] : rec.base[p.id];
+    return {p, xp, gain: Math.max(0, xp - rec.base[p.id])};
+  }).sort((a,b)=> b.gain - a.gain || b.xp - a.xp);
+  let place = 0;
+  rows.forEach((r,i)=>{
+    if(i>0 && r.gain < rows[i-1].gain) place = i;
+    r.place = place;
+    r.points = r.gain >= SOTW_MIN_XP ? (SOTW_PLACE_POINTS[place] || 1) : 0;
+  });
+  return rows;
+}
+// all-time points from every finished week, plus what this week would give right now
+function sotwLeaderboard(){
+  const rows = {};
+  activePlayers().forEach(p=>{ rows[p.id] = {p, pts:0, firsts:0, seconds:0, played:0, live:0}; });
+  const current = sotwWeek();
+  Object.keys((sotw && sotw.picks && sotw.picks.weeks) || {}).forEach(wk=>{
+    const rec = sotwRecord(wk);
+    if(!rec) return;
+    const over = wk < current && sotwWeekOver(wk);
+    if(!over && wk !== current) return;
+    sotwStandings(rec).forEach(s=>{
+      const r = rows[s.p.id];
+      if(!r) return;
+      if(!over){ r.live = s.points; return; }
+      r.pts += s.points;
+      if(s.points){ r.played++; if(s.place===0) r.firsts++; else if(s.place===1) r.seconds++; }
+    });
+  });
+  return Object.values(rows).sort((a,b)=> b.pts - a.pts || b.firsts - a.firsts || b.live - a.live);
+}
+function sotwRecentSkills(){
+  const wk = sotwWeek();
+  return Object.keys((sotw && sotw.picks && sotw.picks.weeks) || {}).filter(k=> k < wk).sort().reverse()
+    .slice(0, SOTW_RECENT_WEEKS).map(k=> sotw.picks.weeks[k].skill);
+}
+
+async function loadSotw(){
+  const [picks, race] = await Promise.all([apiGet('sotw-picks'), apiGet('sotw-race')]);
+  if(!sotw) sotw = {week: utcMonday(Date.now()), picks: picks || {weeks:{}}, race: race || {weeks:{}}, checked: 0};
+}
+function applySotw(data){
+  sotw = {week: data.week, picks: data.picks || {weeks:{}}, race: data.race || (sotw && sotw.race) || {weeks:{}},
+    checked: data.checked || (sotw && sotw.checked) || 0};
+}
+async function refreshSotw(){
+  if(sotwStatus==='loading') return;
+  sotwStatus = 'loading';
+  renderSotwRace();
+  try{
+    const res = await fetch('/api/sotw', {cache:'no-store'});
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.error || 'lookup failed');
+    applySotw(data);
+    sotwStatus = '';
+  }catch(e){
+    sotwStatus = 'error';
+  }
+  renderSotw();
+}
+async function setSotwSkill(skill, force){
+  if(sotwBusy) return;
+  sotwBusy = true;
+  sotwMessage = '';
+  sotwConfirm = null;
+  renderSotwPick();
+  try{
+    const res = await fetch('/api/sotw/pick', {method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({skill, force: !!force})});
+    const data = await res.json();
+    if(data.ok){
+      applySotw(data);
+      sotwChoosing = false;
+    } else if(data.confirm){
+      sotwConfirm = skill;
+      sotwMessage = data.error;
+    } else sotwMessage = data.error || 'That didn\'t go through.';
+  }catch(e){
+    sotwMessage = 'Couldn\'t reach the site just now. Try again in a moment.';
+  }
+  sotwBusy = false;
+  renderSotw();
+}
+// flicks through the skills and slows down onto a random one, skipping
+// this week's and the last few weeks' skills
+function rollSotwSkill(){
+  if(sotwRolling || sotwBusy) return;
+  const current = sotwPick(sotwWeek());
+  const skip = new Set(sotwRecentSkills().concat(current ? [current.skill] : []));
+  const pool = SKILLS.filter(s=> !skip.has(s));
+  const target = pool[Math.floor(Math.random() * pool.length)];
+  let delay = 50;
+  const step = ()=>{
+    sotwRolling = SKILLS[Math.floor(Math.random() * SKILLS.length)];
+    delay *= 1.13;
+    if(delay > 420){
+      sotwRolling = null;
+      setSotwSkill(target);
+      return;
+    }
+    renderSotwPick();
+    setTimeout(step, delay);
+  };
+  step();
+}
+function toggleSotwChoosing(){
+  sotwChoosing = !sotwChoosing;
+  sotwConfirm = null;
+  sotwMessage = '';
+  renderSotwPick();
+}
+
+function renderSotwPick(){
+  const el = document.getElementById('sotwPick');
+  if(!el) return;
+  const wk = sotwWeek();
+  const pick = sotwPick(wk);
+  const shown = sotwRolling || (pick && pick.skill);
+  const recent = new Set(sotwRecentSkills());
+  const disabled = sotwBusy || sotwRolling ? 'disabled' : '';
+  const sub = sotwRolling ? 'Rolling…'
+    : sotwBusy ? 'Taking everyone\'s starting XP…'
+    : pick ? `Picked ${formatRaceStart(pick.ts)}. XP counts from then until Sunday night.`
+    : 'No skill yet this week. Roll for one or pick it yourselves.';
+  const grid = (!pick || sotwChoosing) ? `<div class="sw-grid">${SKILLS.map(s=>
+    `<button class="sw-skill${pick && pick.skill===s ? ' current' : ''}${recent.has(s) ? ' recent' : ''}" ${disabled} onclick="setSotwSkill('${s}')" title="${recent.has(s) ? 'Picked in the last few weeks' : ''}">
+      <img src="${skillIcon(s)}" alt="" referrerpolicy="no-referrer"><span>${s}${recent.has(s) ? '<small>recent</small>' : ''}</span></button>`).join('')}</div>` : '';
+  const msg = sotwMessage ? `<div class="sw-msg"><span>${escapeHtml(sotwMessage)}${sotwConfirm ? ` Switching to <b>${escapeHtml(sotwConfirm)}</b> means that XP won't count for points (switch back and it carries on).` : ''}</span>
+    ${sotwConfirm ? `<button class="btn small" onclick="setSotwSkill('${sotwConfirm}', true)">Switch anyway</button><button class="btn ghost small" onclick="toggleSotwChoosing()">Keep ${escapeHtml(pick ? pick.skill : '')}</button>` : ''}</div>` : '';
+  el.innerHTML = `<div class="sw-pick">
+      <div class="sw-big${sotwRolling ? ' rolling' : ''}">${shown ? `<img src="${skillIcon(shown)}" alt="" referrerpolicy="no-referrer">` : `<img src="${wikiImageUrl('Stats icon')}" alt="" referrerpolicy="no-referrer" style="opacity:.5">`}</div>
+      <div class="sw-pick-text">
+        <div class="cw-kicker">This week's skill</div>
+        <div class="sw-pick-name">${shown ? escapeHtml(shown) : '???'}</div>
+        <div class="sw-pick-sub">${sub}</div>
+      </div>
+      <div class="sw-actions">
+        <button class="btn" ${disabled} onclick="rollSotwSkill()">🎲 ${pick ? 'Re-roll' : 'Roll a skill'}</button>
+        ${pick ? `<button class="btn ghost small" ${disabled} onclick="toggleSotwChoosing()">${sotwChoosing ? 'Close' : 'Change skill'}</button>` : ''}
+      </div>
+    </div>${grid}${msg}`;
+}
+
+function renderSotwRace(){
+  const el = document.getElementById('sotwRace');
+  if(!el) return;
+  const wk = sotwWeek();
+  const pick = sotwPick(wk);
+  if(!pick){
+    el.innerHTML = '<p class="cw-hint" style="text-align:left; margin:0;">Pick a skill and the race starts. Every bit of XP in it from then until Sunday night counts.</p>';
+    return;
+  }
+  const rec = sotwRecord(wk);
+  const status = sotwStatus==='loading' ? 'Checking the hiscores…'
+    : sotwStatus==='error' ? 'Couldn\'t reach the hiscores just now'
+    : sotw.checked ? `Checked ${timeAgo(sotw.checked)}` : '';
+  const head = `<div class="br-head">
+    ${contentIconHtml(pick.skill + ' icon')}
+    <div class="br-title"><div class="cw-pick-name">${escapeHtml(pick.skill)}</div><div class="br-since">${rec ? `XP since ${formatRaceStart(rec.start)}` : 'Taking everyone\'s starting XP…'}</div></div>
+    <div class="br-status">${status} <button class="btn ghost small" onclick="refreshSotw()" ${sotwStatus==='loading'?'disabled':''}>⟳ Refresh</button></div>
+  </div>`;
+  if(!rec){ el.innerHTML = head; return; }
+  const rows = sotwStandings(rec);
+  const colors = playerColorMap(activePlayers());
+  const scale = Math.max(SOTW_MIN_XP * 1.25, rows.length ? rows[0].gain : 0);
+  const medals = ['🥇','🥈','🥉'];
+  const body = rows.map(r=>{
+    const medal = r.gain > 0 && r.place < 3 ? medals[r.place] : r.place + 1;
+    const pts = r.points ? `<b class="p${r.points}">+${r.points}</b>` : `${shortXp(SOTW_MIN_XP - r.gain)} to go`;
+    return `<div class="br-row sw-row${r.points && r.place===0 ? ' lead' : ''}">
+      <span class="br-place">${medal}</span>
+      <span class="br-name"><i class="cw-dot" style="background:${colors[r.p.id]}"></i>${escapeHtml(progShortName(r.p))}</span>
+      <span class="br-bar sw-bar"><i style="width:${r.gain ? Math.max(2, r.gain/scale*100) : 0}%; background:${colors[r.p.id]}"></i><span class="min" style="left:${SOTW_MIN_XP/scale*100}%" title="100k XP to score"></span></span>
+      <span class="br-kills"><b>${r.gain.toLocaleString()}</b> XP</span>
+      <span class="sw-pts">${pts}</span>
+    </div>`;
+  }).join('');
+  const missing = activePlayers().filter(p=> !rec.base || rec.base[p.id]==null);
+  const note = missing.length ? `<p class="cw-hint" style="text-align:left; margin:10px 0 0;">No starting XP for ${missing.map(p=> escapeHtml(progShortName(p))).join(', ')} yet. The hiscores only list a skill once you're ranked in it, so they'll join from the first check after that.</p>` : '';
+  el.innerHTML = head + `<div class="br-rows">${body}</div>` + note
+    + `<p class="sw-rules">The dashed line is the 100k XP you need to score. Points are provisional until the week ends on Sunday night.</p>`;
+}
+
+function renderSotwBoard(){
+  const el = document.getElementById('sotwBoard');
+  if(!el) return;
+  const rows = sotwLeaderboard();
+  const colors = playerColorMap(activePlayers());
+  const anyLive = rows.some(r=> r.live);
+  let place = 0;
+  el.innerHTML = `<div class="sw-board">
+    <div class="sw-brow head"><span></span><span>Member</span><span class="num">Weeks</span><span class="num">🥇</span><span class="num">🥈</span><span class="tot">Points</span></div>
+    ${rows.map((r,i)=>{
+      if(i>0 && r.pts < rows[i-1].pts) place = i;
+      return `<div class="sw-brow${r.pts && place===0 ? ' lead' : ''}">
+        <span class="br-place">${r.pts && place < 3 ? ['🥇','🥈','🥉'][place] : place + 1}</span>
+        <span class="br-name"><i class="cw-dot" style="background:${colors[r.p.id]}"></i>${escapeHtml(progShortName(r.p))}</span>
+        <span class="num" title="Weeks with 100k+ XP">${r.played}</span>
+        <span class="num">${r.firsts}</span>
+        <span class="num">${r.seconds}</span>
+        <span class="tot">${r.pts}${r.live ? `<span class="live">+${r.live} this week</span>` : ''}</span>
+      </div>`;
+    }).join('')}
+  </div>
+  <p class="sw-rules">3 pts for the most XP, 2 for second, 1 for everyone else with at least 100k. Under 100k scores nothing, even in 1st. Ties share the place.${anyLive ? ' Green numbers are what this week would give if it ended now.' : ''}</p>`;
+}
+
+function renderSotwHistory(){
+  const el = document.getElementById('sotwHistory');
+  if(!el) return;
+  const current = sotwWeek();
+  const weeks = Object.keys((sotw && sotw.picks && sotw.picks.weeks) || {}).filter(k=> k < current).sort().reverse();
+  el.innerHTML = weeks.slice(0, 16).map(k=>{
+    const pick = sotwPick(k);
+    const rec = sotwRecord(k);
+    const rows = rec ? sotwStandings(rec).filter(r=> r.gain > 0) : [];
+    const result = !rec ? '<span class="none">No race that week</span>'
+      : !rows.length ? '<span class="none">Nobody gained any XP</span>'
+      : rows.map(r=> `<span class="cw-hkill${r.place===0 && r.points ? ' win' : ''}">${r.place===0 && r.points ? '🏆 ' : ''}<b>${escapeHtml(progShortName(r.p))}</b> ${shortXp(r.gain)}${r.points ? ` (+${r.points})` : ''}</span>`).join('');
+    return `<div class="cw-hrow"><div class="when">${weekLabel(k)}</div><div class="cw-hmembers">
+      <div class="cw-hmember"><img src="${skillIcon(pick.skill)}" alt="" referrerpolicy="no-referrer"><span>${escapeHtml(pick.skill)}</span></div>
+      ${result}
+    </div></div>`;
+  }).join('') || '<p style="margin:0; color:var(--text-dim); font-size:.85rem;">Nothing yet. Once a week ends, its skill and everyone\'s XP show up here.</p>';
+}
+
+function renderSotw(){
+  document.getElementById('sotwWeekLabel').innerHTML = `Week of ${weekLabel(sotwWeek())} <span>· resets Monday</span>`;
+  renderSotwPick();
+  renderSotwRace();
+  renderSotwBoard();
+  renderSotwHistory();
+}
+function openSotw(){
+  renderSotw();
+  refreshSotw();
+  clearInterval(sotwTimer);
+  sotwTimer = setInterval(()=>{
+    if(!document.getElementById('page-sotw').classList.contains('active')) return clearInterval(sotwTimer);
+    if(!document.hidden) refreshSotw();
+  }, SOTW_POLL_MS);
+}
+
 /* ---------------- INIT ---------------- */
 async function init(){
   buildNav();
@@ -3159,6 +3517,7 @@ async function init(){
   await loadState();
   buildHomeTiles();
   loadBossRace().then(()=>{ if(document.getElementById('page-home').classList.contains('active')) buildHomeTiles(); });
+  loadSotw().then(()=>{ if(document.getElementById('page-home').classList.contains('active')) buildHomeTiles(); });
   refreshSnakes(false).then(()=>{ if(document.getElementById('page-home').classList.contains('active')) buildHomeTiles(); });
   renderGimRank();
   renderBosses();
