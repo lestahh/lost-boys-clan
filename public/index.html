@@ -3246,8 +3246,8 @@ let sotwDiscordSent = null; // {week, skill, ts}: what was last announced
 let sotwDiscordBusy = false;
 
 // rounds longer than a week, keyed by their first Monday (keep in step with
-// the worker's SOTW_LONG_ROUNDS): the first covers Christmas and New Year
-const SOTW_LONG_ROUNDS = {'2026-12-21': 14};
+// the worker's SOTW_LONG_ROUNDS): the first runs to Sunday 27 December
+const SOTW_LONG_ROUNDS = {'2026-12-14': 14};
 function sotwRoundEnd(wk){ return Date.parse(wk+'T00:00:00Z') + (SOTW_LONG_ROUNDS[wk] || 7) * 86400000; }
 function sotwRoundOf(ts){
   for(const k of Object.keys(SOTW_LONG_ROUNDS)) if(ts >= Date.parse(k+'T00:00:00Z') && ts < sotwRoundEnd(k)) return k;
@@ -3542,7 +3542,7 @@ function renderSotw(){
   const nextRound = utcMonday(Date.now() + 7*86400000);
   const upcoming = SOTW_LONG_ROUNDS[nextRound] && !SOTW_LONG_ROUNDS[wk] ? ` <span>· next round is a ${SOTW_LONG_ROUNDS[nextRound]/7}-week special, ${sotwRoundLabel(nextRound)}</span>` : '';
   document.getElementById('sotwWeekLabel').innerHTML = SOTW_LONG_ROUNDS[wk]
-    ? `🎄 ${SOTW_LONG_ROUNDS[wk]/7}-week special: ${sotwRoundLabel(wk)} <span>· weekly rounds from Monday ${sotwRoundLabel(utcMonday(sotwRoundEnd(wk))).split(' – ')[0]}</span>`
+    ? `🎄 ${SOTW_LONG_ROUNDS[wk]/7}-week special: ${sotwRoundLabel(wk)} <span>· ends Sunday ${sotwRoundLabel(wk).split(' – ')[1]} at midnight</span>`
     : `Week of ${sotwRoundLabel(wk)} <span>· resets Monday</span>${upcoming}`;
   renderSotwPick();
   renderSotwRace();

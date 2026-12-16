@@ -509,9 +509,10 @@ const SOTW_SKILLS = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Pr
   'Farming', 'Runecraft', 'Hunter', 'Construction', 'Sailing'];
 let lastSotwCheck = null; // {week, skill, at}
 // rounds that run longer than a week, keyed by their first Monday: the first
-// one covers Christmas and New Year, then it's weekly from 4 January.
+// one runs from mid-December to Sunday 27 December, then weekly rounds
+// start in the new year.
 // Keep in step with SOTW_LONG_ROUNDS in index.html.
-const SOTW_LONG_ROUNDS = { '2026-12-21': 14 };
+const SOTW_LONG_ROUNDS = { '2026-12-14': 14 };
 
 // a round is keyed by its first Monday (UTC); most last 7 days
 function sotwRoundEnd(week) {
