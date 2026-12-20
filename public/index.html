@@ -404,9 +404,16 @@
   .sw-bar .min{position:absolute; top:-4px; bottom:-4px; width:0; border-left:2px dashed var(--yellow); z-index:1; filter:drop-shadow(0 0 2px #000);}
   .sw-pts{text-align:right; font-family:'Pixelify Sans',monospace; font-size:.8rem; color:var(--text-dim);}
   .sw-pts b{display:inline-block; min-width:34px; text-align:center; padding:1px 6px; border:1px solid #000; border-radius:3px; font-size:1rem; font-weight:400; color:#1a1208; background:var(--gold);}
-  .sw-pts b.p2{background:#c9c9c9;} .sw-pts b.p1{background:#b07a46;}
+  .sw-pts b.pl1{background:#c9c9c9;} .sw-pts b.pl2{background:#b07a46;} .sw-pts b.pl3{background:#8a7a5a;}
+  .sw-pts .paw{display:block; font-size:.7rem; color:var(--good); white-space:nowrap;}
+  .sw-pet{margin-top:14px; padding:10px 12px; border:2px solid var(--edge); border-radius:3px; background:var(--bg-deep); text-shadow:var(--ts);}
+  .sw-pet-head{display:flex; gap:10px; align-items:center; font-size:.85rem;}
+  .sw-pet-head img{width:32px; height:32px; object-fit:contain; flex:none;}
+  .sw-pet-head small{display:block; color:var(--text-dim); font-size:.75rem;}
+  .sw-pet-btns{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;}
+  .sw-pet-btns .btn.got{box-shadow:inset 0 0 0 2px var(--good); color:var(--good);}
   .sw-board{display:flex; flex-direction:column; gap:6px;}
-  .sw-brow{display:grid; grid-template-columns:34px minmax(0,1fr) 70px 46px 46px 120px; gap:12px; align-items:center; padding:8px 10px; border:2px solid var(--edge); border-radius:3px; background:var(--bg-deep); text-shadow:var(--ts);}
+  .sw-brow{display:grid; grid-template-columns:34px minmax(0,1fr) 60px 40px 40px 40px 40px 120px; gap:12px; align-items:center; padding:8px 10px; border:2px solid var(--edge); border-radius:3px; background:var(--bg-deep); text-shadow:var(--ts);}
   .sw-brow.head{background:none; border-color:transparent; padding-top:0; padding-bottom:0; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim);}
   .sw-brow.lead{box-shadow:inset 0 0 0 1px var(--gold), 0 0 14px rgba(255,152,31,.25);}
   .sw-brow .num{text-align:center; font-family:'Pixelify Sans',monospace; color:var(--text-dim);}
@@ -547,7 +554,7 @@
     .br-kc{display:none;}
     .sw-row .sw-pts{grid-column:3; grid-row:1;}
     .sw-row .br-kills{grid-column:2 / -1; grid-row:3; text-align:left;}
-    .sw-brow{grid-template-columns:30px minmax(0,1fr) 44px 34px 34px 92px; gap:8px;}
+    .sw-brow{grid-template-columns:26px minmax(0,1fr) 36px 26px 26px 26px 26px 80px; gap:5px;}
     .cw-erow .icon-in{display:none;}
     .cw-ruled ul{grid-template-columns:1fr;}
     .cw-group-body{grid-template-columns:1fr;}
@@ -666,7 +673,7 @@
   <!-- SKILL OF THE WEEK -->
   <section class="page" id="page-sotw">
     <div class="page-head"><h2>Skill of the Week</h2><button class="back" onclick="go('home')">← Home</button></div>
-    <p class="page-intro">One skill a week for the whole team. Once it's picked, every bit of XP you gain in it until Sunday night counts, pulled live from the hiscores. Most XP takes <b>3 points</b>, second place gets <b>2</b>, and everyone else who puts in at least <b>100k XP</b> gets <b>1</b> for taking part. Points stack up on the leaderboard week after week.</p>
+    <p class="page-intro">One skill a week for the whole team. Once it's picked, every bit of XP you gain in it until Sunday night counts, pulled live from the hiscores. Most XP takes <b>5 points</b>, second gets <b>3</b>, third gets <b>2</b>, and everyone else who puts in at least <b>100k XP</b> gets <b>1</b> for taking part. If the skill has a pet and you get it that week, that's <b>+2</b> on top. 🐾 Points stack up on the leaderboard week after week.</p>
     <div class="cw-week" id="sotwWeekLabel"></div>
     <div class="card" id="sotwPick"></div>
     <div class="card">
@@ -717,7 +724,7 @@ const PAGES = [
   {id:'bosses', label:'Boss KCs', desc:'Kill counts across the team\'s bossing log, synced straight from the hiscores.', art:'Vorkath'},
   {id:'yeargoals', label:'Yearly Goals', desc:'Pick your own grinds for the year and cross them off as you go.', art:'Quest point cape detail'},
   {id:'content', label:'Boss of the Week', desc:'Spin for the team\'s boss of the week, then race for the most kills. Kill counts come live from the hiscores.', art:'Mystery box detail'},
-  {id:'sotw', label:'Skill of the Week', desc:'One skill a week for the whole team. Most XP takes 3 points, second gets 2, and anyone with 100k+ gets 1.', art:'Max cape detail'},
+  {id:'sotw', label:'Skill of the Week', desc:'One skill a week for the whole team. 5 points for the most XP, 3 for second, 2 for third, 1 for anyone with 100k+, and +2 for getting the skill\'s pet.', art:'Max cape detail'},
   {id:'snakes', label:'Christmas Snakes', desc:'Roll, clear your tile and race the team to Santa\'s Grotto. Watch out for the candy cane snakes.', art:'Santa hat detail'},
 ];
 
@@ -1123,7 +1130,7 @@ function homeTileStat(pageId){
     const pick = sotwPick(wk);
     if(!pick) return 'No skill picked yet this week';
     const rec = sotwRecord(wk);
-    const lead = rec && sotwStandings(rec)[0];
+    const lead = rec && sotwStandings(rec, wk)[0];
     return `<b>${escapeHtml(pick.skill)}</b>` + (lead && lead.gain ? ` · ${escapeHtml(progShortName(lead.p))} leads with <b>${shortXp(lead.gain)}</b> XP` : '');
   }
   if(pageId==='snakes'){
@@ -3227,14 +3234,37 @@ async function claimSnakesDrop(way, undo){
    the worker keeps it going when nobody has the page open. Weeks are Monday
    to Sunday in UTC (midnight UK time in winter), so the week key comes from
    the worker. Points, worked out the same way as the worker's Discord post:
-   3 for the most XP, 2 for second, 1 for anyone else with 100k+, nothing
-   under 100k. Tied members share a place. */
+   5 for the most XP, 3 for second, 2 for third, 1 for anyone else with
+   100k+, nothing under 100k. Tied members share a place. Getting the skill's
+   pet that round is +2 on top, claimed on trust (KV sotw-pets, through
+   /api/sotw/pet). */
 const SOTW_MIN_XP = 100000;
-const SOTW_PLACE_POINTS = [3, 2];
+const SOTW_PLACE_POINTS = [5, 3, 2];
+const SOTW_PET_POINTS = 2;
+// rounds before this one keep the scoring they were announced with: 3 / 2,
+// then 1, and no pet bonus (keep in step with the worker)
+const SOTW_NEW_RULES_FROM = '2026-12-28';
+function sotwRules(wk){ return wk < SOTW_NEW_RULES_FROM ? {places:[3,2], pets:false} : {places:SOTW_PLACE_POINTS, pets:true}; }
+// skills with a pet, and the pets that count (keep in step with the worker's SOTW_PETS)
+const SOTW_PETS = {
+  Woodcutting: ['Beaver'],
+  Fishing: ['Heron', 'Tiny tempor'],
+  Mining: ['Rock golem', 'Smolcano'],
+  Agility: ['Giant Squirrel'],
+  Thieving: ['Rocky'],
+  Farming: ['Tangleroot'],
+  Runecraft: ['Rift guardian', 'Abyssal protector'],
+  Hunter: ['Baby chinchompa', 'Herbi', 'Quetzin'],
+  Firemaking: ['Phoenix'],
+  Sailing: ['Soup']
+};
+const SOTW_PET_ICONS = {'Rift guardian':'Rift guardian (fire)', 'Baby chinchompa':'Baby chinchompa (grey)'};
+let sotwPetBusy = false;
+let sotwPetMessage = '';
 const SOTW_POLL_MS = 3 * 60 * 1000;
 const SOTW_GRACE_MS = 20 * 60 * 1000;
 const SOTW_RECENT_WEEKS = 4; // the random roll skips skills picked this recently
-let sotw = null;        // {week, picks:{weeks}, race:{weeks}, checked}
+let sotw = null;        // {week, picks:{weeks}, race:{weeks}, pets:{weeks}, checked}
 let sotwStatus = '';    // 'loading' | 'error' | ''
 let sotwBusy = false;   // a pick is being saved
 let sotwMessage = '';
@@ -3279,9 +3309,18 @@ function shortXp(n){
   if(n >= 1000) return Math.floor(n/1000) + 'k';
   return String(n);
 }
-// members with a starting XP, most gained first, with their place and points
-function sotwStandings(rec){
-  const rows = activePlayers().filter(p=> rec && rec.base && rec.base[p.id] != null).map(p=>{
+function sotwPets(wk){
+  const pick = sotwPick(wk);
+  const w = pick && sotw.pets && sotw.pets.weeks && sotw.pets.weeks[wk];
+  return (w && w[pick.skill]) || {};
+}
+// members with a starting XP (or the pet), most gained first, with their place and points
+function sotwStandings(rec, wk){
+  const rules = sotwRules(wk);
+  const pets = rules.pets ? sotwPets(wk) : {};
+  const hasBase = p=> rec && rec.base && rec.base[p.id] != null;
+  const rows = activePlayers().filter(p=> hasBase(p) || pets[p.id]).map(p=>{
+    if(!hasBase(p)) return {p, xp:0, gain:0, noBase:true};
     const xp = rec.now && rec.now[p.id] != null ? rec.now[p.id] : rec.base[p.id];
     return {p, xp, gain: Math.max(0, xp - rec.base[p.id])};
   }).sort((a,b)=> b.gain - a.gain || b.xp - a.xp);
@@ -3289,29 +3328,32 @@ function sotwStandings(rec){
   rows.forEach((r,i)=>{
     if(i>0 && r.gain < rows[i-1].gain) place = i;
     r.place = place;
-    r.points = r.gain >= SOTW_MIN_XP ? (SOTW_PLACE_POINTS[place] || 1) : 0;
+    r.xpPoints = r.gain >= SOTW_MIN_XP ? (rules.places[place] || 1) : 0;
+    r.pet = !!pets[r.p.id];
+    r.points = r.xpPoints + (r.pet ? SOTW_PET_POINTS : 0);
   });
   return rows;
 }
 // all-time points from every finished week, plus what this week would give right now
 function sotwLeaderboard(){
   const rows = {};
-  activePlayers().forEach(p=>{ rows[p.id] = {p, pts:0, firsts:0, seconds:0, played:0, live:0}; });
+  activePlayers().forEach(p=>{ rows[p.id] = {p, pts:0, firsts:0, seconds:0, thirds:0, pets:0, played:0, live:0}; });
   const current = sotwWeek();
   Object.keys((sotw && sotw.picks && sotw.picks.weeks) || {}).forEach(wk=>{
     const rec = sotwRecord(wk);
     if(!rec) return;
     const over = wk < current && sotwWeekOver(wk);
     if(!over && wk !== current) return;
-    sotwStandings(rec).forEach(s=>{
+    sotwStandings(rec, wk).forEach(s=>{
       const r = rows[s.p.id];
       if(!r) return;
       if(!over){ r.live = s.points; return; }
       r.pts += s.points;
-      if(s.points){ r.played++; if(s.place===0) r.firsts++; else if(s.place===1) r.seconds++; }
+      if(s.pet) r.pets++;
+      if(s.xpPoints){ r.played++; if(s.place===0) r.firsts++; else if(s.place===1) r.seconds++; else if(s.place===2) r.thirds++; }
     });
   });
-  return Object.values(rows).sort((a,b)=> b.pts - a.pts || b.firsts - a.firsts || b.live - a.live);
+  return Object.values(rows).sort((a,b)=> b.pts - a.pts || b.firsts - a.firsts || b.seconds - a.seconds || b.live - a.live);
 }
 function sotwRecentSkills(){
   const wk = sotwWeek();
@@ -3320,11 +3362,12 @@ function sotwRecentSkills(){
 }
 
 async function loadSotw(){
-  const [picks, race] = await Promise.all([apiGet('sotw-picks'), apiGet('sotw-race')]);
-  if(!sotw) sotw = {week: sotwRoundOf(Date.now()), picks: picks || {weeks:{}}, race: race || {weeks:{}}, checked: 0};
+  const [picks, race, pets] = await Promise.all([apiGet('sotw-picks'), apiGet('sotw-race'), apiGet('sotw-pets')]);
+  if(!sotw) sotw = {week: sotwRoundOf(Date.now()), picks: picks || {weeks:{}}, race: race || {weeks:{}}, pets: pets || {weeks:{}}, checked: 0};
 }
 function applySotw(data){
   sotw = {week: data.week, picks: data.picks || {weeks:{}}, race: data.race || (sotw && sotw.race) || {weeks:{}},
+    pets: data.pets || (sotw && sotw.pets) || {weeks:{}},
     checked: data.checked || (sotw && sotw.checked) || 0};
 }
 async function refreshSotw(){
@@ -3415,6 +3458,41 @@ async function sendSotwToDiscord(){
   sotwDiscordBusy = false;
   renderSotwPick();
 }
+async function claimSotwPet(pid, undo){
+  if(sotwPetBusy) return;
+  sotwPetBusy = true;
+  sotwPetMessage = '';
+  renderSotwRace();
+  try{
+    const res = await fetch('/api/sotw/pet', {method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({pid, undo: !!undo, week: sotwWeek()})});
+    const data = await res.json();
+    if(data.ok && sotw) sotw.pets = data.pets;
+    else sotwPetMessage = data.error || 'That didn\'t go through.';
+  }catch(e){
+    sotwPetMessage = 'Couldn\'t reach the site just now. Try again in a moment.';
+  }
+  sotwPetBusy = false;
+  renderSotw();
+}
+function sotwPetPanel(wk, pick){
+  if(!sotwRules(wk).pets) return `<p class="sw-rules">This round is scored the way it was announced: 3 pts for 1st, 2 for 2nd, 1 for 100k+. The new scoring (5 / 3 / 2 / 1) and the +${SOTW_PET_POINTS} pet bonus start next round.</p>`;
+  const names = SOTW_PETS[pick.skill];
+  if(!names) return `<p class="sw-rules">${escapeHtml(pick.skill)} has no pet, so no pet bonus this week.</p>`;
+  const pets = sotwPets(wk);
+  const open = !sotwWeekOver(wk);
+  const icon = n=> wikiImageUrl(SOTW_PET_ICONS[n] || n);
+  const also = names.length > 1 ? ` (or ${names.slice(1).map(escapeHtml).join(' / ')})` : '';
+  return `<div class="sw-pet">
+    <div class="sw-pet-head"><img src="${icon(names[0])}" alt="" referrerpolicy="no-referrer">
+      <div><b>Pet bonus: +${SOTW_PET_POINTS} pts</b> for getting the <b>${escapeHtml(names[0])}</b>${also} this week. On your honour, so post a pic in Discord!
+      <small>${open ? 'Got it? Tap your name. Tap again to take it back.' : 'This round is over.'}</small></div></div>
+    <div class="sw-pet-btns">${activePlayers().map(p=>{
+      const got = !!pets[p.id];
+      return `<button class="btn small${got ? ' got' : ' ghost'}" ${!open || sotwPetBusy ? 'disabled' : ''} onclick="claimSotwPet('${p.id}', ${got})">${got ? '🐾 ' : ''}${escapeHtml(progShortName(p))}${got ? ' got it!' : ''}</button>`;
+    }).join('')}</div>
+  </div>`;
+}
 function toggleSotwChoosing(){
   sotwChoosing = !sotwChoosing;
   sotwConfirm = null;
@@ -3473,14 +3551,15 @@ function renderSotwRace(){
     <div class="br-status">${status} <button class="btn ghost small" onclick="refreshSotw()" ${sotwStatus==='loading'?'disabled':''}>⟳ Refresh</button></div>
   </div>`;
   if(!rec){ el.innerHTML = head; return; }
-  const rows = sotwStandings(rec);
+  const rows = sotwStandings(rec, wk);
   const colors = playerColorMap(activePlayers());
   const scale = Math.max(SOTW_MIN_XP * 1.25, rows.length ? rows[0].gain : 0);
   const medals = ['🥇','🥈','🥉'];
   const body = rows.map(r=>{
     const medal = r.gain > 0 && r.place < 3 ? medals[r.place] : r.place + 1;
-    const pts = r.points ? `<b class="p${r.points}">+${r.points}</b>` : `${shortXp(SOTW_MIN_XP - r.gain)} to go`;
-    return `<div class="br-row sw-row${r.points && r.place===0 ? ' lead' : ''}">
+    const xpPts = r.xpPoints ? `<b class="pl${Math.min(r.place, 3)}">+${r.xpPoints}</b>` : `${shortXp(SOTW_MIN_XP - r.gain)} to go`;
+    const pts = xpPts + (r.pet ? `<span class="paw">🐾 +${SOTW_PET_POINTS} pet</span>` : '');
+    return `<div class="br-row sw-row${r.xpPoints && r.place===0 ? ' lead' : ''}">
       <span class="br-place">${medal}</span>
       <span class="br-name"><i class="cw-dot" style="background:${colors[r.p.id]}"></i>${escapeHtml(progShortName(r.p))}</span>
       <span class="br-bar sw-bar"><i style="width:${r.gain ? Math.max(2, r.gain/scale*100) : 0}%; background:${colors[r.p.id]}"></i><span class="min" style="left:${SOTW_MIN_XP/scale*100}%" title="100k XP to score"></span></span>
@@ -3491,7 +3570,9 @@ function renderSotwRace(){
   const missing = activePlayers().filter(p=> !rec.base || rec.base[p.id]==null);
   const note = missing.length ? `<p class="cw-hint" style="text-align:left; margin:10px 0 0;">No starting XP for ${missing.map(p=> escapeHtml(progShortName(p))).join(', ')} yet. The hiscores only list a skill once you're ranked in it, so they'll join from the first check after that.</p>` : '';
   el.innerHTML = head + `<div class="br-rows">${body}</div>` + note
-    + `<p class="sw-rules">The dashed line is the 100k XP you need to score. Points are provisional until the week ends on Sunday night.</p>`;
+    + `<p class="sw-rules">The dashed line is the 100k XP you need to score. Points are provisional until the week ends on Sunday night.</p>`
+    + sotwPetPanel(wk, pick)
+    + (sotwPetMessage ? `<div class="sw-msg"><span>${escapeHtml(sotwPetMessage)}</span></div>` : '');
 }
 
 function renderSotwBoard(){
@@ -3502,7 +3583,7 @@ function renderSotwBoard(){
   const anyLive = rows.some(r=> r.live);
   let place = 0;
   el.innerHTML = `<div class="sw-board">
-    <div class="sw-brow head"><span></span><span>Member</span><span class="num">Weeks</span><span class="num">🥇</span><span class="num">🥈</span><span class="tot">Points</span></div>
+    <div class="sw-brow head"><span></span><span>Member</span><span class="num">Weeks</span><span class="num">🥇</span><span class="num">🥈</span><span class="num">🥉</span><span class="num" title="Pets">🐾</span><span class="tot">Points</span></div>
     ${rows.map((r,i)=>{
       if(i>0 && r.pts < rows[i-1].pts) place = i;
       return `<div class="sw-brow${r.pts && place===0 ? ' lead' : ''}">
@@ -3511,11 +3592,13 @@ function renderSotwBoard(){
         <span class="num" title="Weeks with 100k+ XP">${r.played}</span>
         <span class="num">${r.firsts}</span>
         <span class="num">${r.seconds}</span>
+        <span class="num">${r.thirds}</span>
+        <span class="num">${r.pets}</span>
         <span class="tot">${r.pts}${r.live ? `<span class="live">+${r.live} this week</span>` : ''}</span>
       </div>`;
     }).join('')}
   </div>
-  <p class="sw-rules">3 pts for the most XP, 2 for second, 1 for everyone else with at least 100k. Under 100k scores nothing, even in 1st. Ties share the place.${anyLive ? ' Green numbers are what this week would give if it ended now.' : ''}</p>`;
+  <p class="sw-rules">5 pts for the most XP, 3 for second, 2 for third, 1 for everyone else with at least 100k. Under 100k XP scores nothing, even in 1st. Ties share the place. Getting the skill's pet is +2 on top, whatever your XP.${anyLive ? ' Green numbers are what this week would give if it ended now.' : ''}</p>`;
 }
 
 function renderSotwHistory(){
@@ -3526,10 +3609,10 @@ function renderSotwHistory(){
   el.innerHTML = weeks.slice(0, 16).map(k=>{
     const pick = sotwPick(k);
     const rec = sotwRecord(k);
-    const rows = rec ? sotwStandings(rec).filter(r=> r.gain > 0) : [];
+    const rows = rec ? sotwStandings(rec, k).filter(r=> r.gain > 0 || r.pet) : [];
     const result = !rec ? '<span class="none">No race that week</span>'
       : !rows.length ? '<span class="none">Nobody gained any XP</span>'
-      : rows.map(r=> `<span class="cw-hkill${r.place===0 && r.points ? ' win' : ''}">${r.place===0 && r.points ? '🏆 ' : ''}<b>${escapeHtml(progShortName(r.p))}</b> ${shortXp(r.gain)}${r.points ? ` (+${r.points})` : ''}</span>`).join('');
+      : rows.map(r=> `<span class="cw-hkill${r.place===0 && r.xpPoints ? ' win' : ''}">${r.place===0 && r.xpPoints ? '🏆 ' : ''}<b>${escapeHtml(progShortName(r.p))}</b> ${shortXp(r.gain)}${r.pet ? ' 🐾' : ''}${r.points ? ` (+${r.points})` : ''}</span>`).join('');
     return `<div class="cw-hrow"><div class="when">${sotwRoundLabel(k)}</div><div class="cw-hmembers">
       <div class="cw-hmember"><img src="${skillIcon(pick.skill)}" alt="" referrerpolicy="no-referrer"><span>${escapeHtml(pick.skill)}</span></div>
       ${result}

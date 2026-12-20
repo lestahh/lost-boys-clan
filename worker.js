@@ -31,6 +31,10 @@ export default {
       return handleSotwPick(request, env);
     }
 
+    if (url.pathname === '/api/sotw/pet' && request.method === 'POST') {
+      return handleSotwPet(request, env);
+    }
+
     if (url.pathname === '/api/discord/sotw-pick' && request.method === 'POST') {
       return handleSotwAnnounce(request, env);
     }
@@ -107,7 +111,7 @@ async function handleDataPost(request, env) {
   // Ladders game are the worker's alone, so the page can't re-ping everyone,
   // fake kills or pick its own dice rolls
   if (key === GROUP_PICK_SENT_KEY || key === BOSS_RACE_KEY || key === RACE_RESULTS_SENT_KEY || key.startsWith(SNAKES_KEY_PREFIX)
-      || key === SOTW_PICKS_KEY || key === SOTW_RACE_KEY || key === SOTW_RESULTS_SENT_KEY || key === SOTW_SENT_KEY) {
+      || key === SOTW_PICKS_KEY || key === SOTW_RACE_KEY || key === SOTW_RESULTS_SENT_KEY || key === SOTW_SENT_KEY || key === SOTW_PETS_KEY) {
     return json({ error: 'read-only key' }, 403);
   }
 
@@ -488,11 +492,14 @@ async function announceRaceResults(env, now) {
 /* ---------------- Skill of the Week ----------------
    One skill a week for the whole team. Picking it snapshots everyone's XP
    in that skill from the hiscores, and every bit of XP gained from then until
-   Sunday night (UTC) counts. Points for the all-time leaderboard: 3 for the
-   most XP, 2 for second, 1 for anyone else who took part, but only gains of
-   100k XP or more score at all. Tied members share a place.
+   Sunday night (UTC) counts. Points for the all-time leaderboard: 5 for the
+   most XP, 3 for second, 2 for third, 1 for anyone else who took part, but
+   only gains of 100k XP or more score at all. Tied members share a place.
+   Getting the skill's pet that round is +2 on top (claimed on trust, like
+   the snakes board's drops), whatever the XP.
    sotw-picks  {weeks:{<monday>:{skill, ts}}}
    sotw-race   {weeks:{<monday>:{entries:{<skill>:{start, base:{pid:xp}, now:{pid:xp}, ts}}}}}
+   sotw-pets   {weeks:{<monday>:{<skill>:{<pid>:{ts}}}}}
    Both are the worker's alone (the page can't write them), and they're
    separate keys so the cron writing XP can never undo a change of skill.
    Like the boss race, switching skill and back carries on that skill's
@@ -503,7 +510,30 @@ const SOTW_RACE_KEY = 'sotw-race';
 const SOTW_RESULTS_SENT_KEY = 'discord-sotw-results';
 const SOTW_SENT_KEY = 'discord-sotw-sent'; // {week, skill, ts}: the last skill announced
 const SOTW_MIN_XP = 100000;
-const SOTW_PLACE_POINTS = [3, 2]; // anyone else over the minimum gets 1
+const SOTW_PLACE_POINTS = [5, 3, 2]; // anyone else over the minimum gets 1
+// rounds before this one keep the scoring they were announced with: 3 / 2,
+// then 1, and no pet bonus. Keep in step with index.html.
+const SOTW_NEW_RULES_FROM = '2026-12-28';
+function sotwRules(week) {
+  return week < SOTW_NEW_RULES_FROM ? { places: [3, 2], pets: false } : { places: SOTW_PLACE_POINTS, pets: true };
+}
+const SOTW_PETS_KEY = 'sotw-pets';
+const SOTW_PET_POINTS = 2;
+// the skills with a pet, and the pets that count for each (the skilling pet
+// first, then pets from that skill's minigames and activities).
+// Keep in step with SOTW_PETS in index.html.
+const SOTW_PETS = {
+  Woodcutting: ['Beaver'],
+  Fishing: ['Heron', 'Tiny tempor'],
+  Mining: ['Rock golem', 'Smolcano'],
+  Agility: ['Giant Squirrel'],
+  Thieving: ['Rocky'],
+  Farming: ['Tangleroot'],
+  Runecraft: ['Rift guardian', 'Abyssal protector'],
+  Hunter: ['Baby chinchompa', 'Herbi', 'Quetzin'],
+  Firemaking: ['Phoenix'],
+  Sailing: ['Soup']
+};
 const SOTW_SKILLS = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting',
   'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer',
   'Farming', 'Runecraft', 'Hunter', 'Construction', 'Sailing'];
@@ -604,11 +634,16 @@ function sotwLiveWeeks(now) {
   return [...new Set([sotwRoundOf(now - RACE_GRACE_MS), sotwRoundOf(now)])];
 }
 
-// members with a starting XP, most gained first, with the points they've earned
-function sotwStandings(rec, members) {
+// members with a starting XP (or a pet), most gained first, with the points
+// they've earned. pets is that round's {pid:{ts}} for its skill.
+function sotwStandings(rec, members, pets, week) {
+  const rules = sotwRules(week);
+  pets = rules.pets ? (pets || {}) : {};
+  const hasBase = p => rec && rec.base && rec.base[p.id] != null;
   const rows = members
-    .filter(p => rec && rec.base && rec.base[p.id] != null)
+    .filter(p => hasBase(p) || pets[p.id])
     .map(p => {
+      if (!hasBase(p)) return { p, gain: 0 };
       const xp = rec.now && rec.now[p.id] != null ? rec.now[p.id] : rec.base[p.id];
       return { p, gain: Math.max(0, xp - rec.base[p.id]) };
     })
@@ -617,9 +652,14 @@ function sotwStandings(rec, members) {
   rows.forEach((r, i) => {
     if (i > 0 && r.gain < rows[i - 1].gain) place = i; // ties share a place
     r.place = place;
-    r.points = r.gain >= SOTW_MIN_XP ? (SOTW_PLACE_POINTS[place] || 1) : 0;
+    r.xpPoints = r.gain >= SOTW_MIN_XP ? (rules.places[place] || 1) : 0;
+    r.pet = !!pets[r.p.id];
+    r.points = r.xpPoints + (r.pet ? SOTW_PET_POINTS : 0);
   });
   return rows;
+}
+function sotwPetsFor(petsData, week, skill) {
+  return (petsData && petsData.weeks && petsData.weeks[week] && petsData.weeks[week][skill]) || {};
 }
 
 async function handleSotw(request, env) {
@@ -635,7 +675,8 @@ async function handleSotw(request, env) {
       if (week === sotwRoundOf(now)) checked = r.checked;
     }
     const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || { weeks: {} };
-    return json({ ok: true, week: sotwRoundOf(now), weekEnd: sotwRoundEnd(sotwRoundOf(now)), picks, race, checked, now });
+    const pets = (await env.CLAN_KV.get(SOTW_PETS_KEY, { type: 'json' })) || { weeks: {} };
+    return json({ ok: true, week: sotwRoundOf(now), weekEnd: sotwRoundEnd(sotwRoundOf(now)), picks, race, pets, checked, now });
   } catch (e) {
     console.error('skill of the week: update failed — ' + (e && e.stack || e));
     return json({ ok: false, error: 'Couldn\'t check the hiscores.' }, 502);
@@ -678,6 +719,40 @@ async function handleSotwPick(request, env) {
   }
 }
 
+/* "I got the pet!" on the page: +2 for getting this round's skill's pet.
+   On trust (like the snakes board's drops), once per member per round, and
+   it can be taken back if it was a mis-click. Only while the round is on,
+   plus the grace period. */
+async function handleSotwPet(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  let body;
+  try { body = await request.json(); } catch (e) { body = {}; }
+  const now = Date.now();
+  // the round still taking claims: this one, or last one during its grace period
+  const week = body.week && sotwLiveWeeks(now).includes(body.week) ? body.week : sotwRoundOf(now);
+  if (now > sotwRoundEnd(week) + RACE_GRACE_MS) return json({ ok: false, error: 'That round is over.' }, 400);
+  const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
+  const pick = picks.weeks && picks.weeks[week];
+  if (!pick) return json({ ok: false, error: 'No skill has been picked yet.' }, 400);
+  if (!sotwRules(week).pets) return json({ ok: false, error: 'The pet bonus starts next round.' }, 400);
+  if (!SOTW_PETS[pick.skill]) return json({ ok: false, error: pick.skill + ' doesn\'t have a pet.' }, 400);
+  const members = await sotwRoster(env);
+  const member = members.find(p => p.id === body.pid);
+  if (!member) return json({ ok: false, error: 'Pick who got the pet.' }, 400);
+
+  const pets = (await env.CLAN_KV.get(SOTW_PETS_KEY, { type: 'json' })) || {};
+  pets.weeks = pets.weeks || {};
+  const wk = pets.weeks[week] = pets.weeks[week] || {};
+  const list = wk[pick.skill] = wk[pick.skill] || {};
+  if (body.undo) delete list[member.id];
+  else if (!list[member.id]) list[member.id] = { ts: now };
+  Object.keys(pets.weeks).sort().slice(0, -RACE_KEEP_WEEKS).forEach(k => { delete pets.weeks[k]; });
+  await env.CLAN_KV.put(SOTW_PETS_KEY, JSON.stringify(pets));
+  return json({ ok: true, pets });
+}
+
 /* "Send to Discord" on the page: announces this week's skill with an
    @everyone, like the boss wheel's. Each skill goes out once a week (a
    change of skill can be announced too), with a minute's cooldown. */
@@ -710,7 +785,10 @@ async function handleSotwAnnounce(request, env) {
       url: SITE_URL,
       description: (long ? 'This is a **' + long / 7 + '-week special**, running until Sunday ' + sotwRoundLabel(week).split(' – ')[1] + '. The skill is **' : 'This week\'s skill is **')
         + pick.skill + '**! Every bit of ' + pick.skill + ' XP until Sunday night counts.\n\n'
-        + ':first_place: Most XP: **3 pts**\n:second_place: Second: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**',
+        + (sotwRules(week).pets
+          ? ':first_place: Most XP: **5 pts**\n:second_place: Second: **3 pts**\n:third_place: Third: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**'
+          : ':first_place: Most XP: **3 pts**\n:second_place: Second: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**')
+        + (sotwRules(week).pets && SOTW_PETS[pick.skill] ? '\n:paw_prints: Get the **' + SOTW_PETS[pick.skill].join('** or **') + '** pet this week: **+2 pts**' : ''),
       color: 0x3ddc4a,
       thumbnail: { url: wikiIconUrl(pick.skill + ' icon') },
       footer: { text: 'Lost Boys Clan · ' + sotwRoundLabel(week) + ' · Under 100k XP scores nothing' }
@@ -752,18 +830,21 @@ async function announceSotwResults(env, now) {
 
   const picks = ((await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {}).weeks || {};
   const raceWeeks = ((await env.CLAN_KV.get(SOTW_RACE_KEY, { type: 'json' })) || {}).weeks || {};
+  const petsData = (await env.CLAN_KV.get(SOTW_PETS_KEY, { type: 'json' })) || {};
   const recFor = k => picks[k] && raceWeeks[k] && raceWeeks[k].entries && raceWeeks[k].entries[picks[k].skill];
+  const petsOf = k => sotwPetsFor(petsData, k, picks[k] && picks[k].skill);
   const rec = recFor(week);
   if (!rec) return; // no skill that week
 
   const members = await sotwRoster(env);
-  const rows = sotwStandings(rec, members);
+  const rows = sotwStandings(rec, members, petsOf(week), week);
   if (!rows.length) return;
   const skill = picks[week].skill;
   const medals = [':first_place:', ':second_place:', ':third_place:'];
   const lines = rows.map(r => {
     const badge = r.gain > 0 && r.place < 3 ? medals[r.place] : '`' + (r.place + 1) + '.`';
     return badge + ' **' + memberName(r.p) + '** — ' + r.gain.toLocaleString('en-GB') + ' XP'
+      + (r.pet ? ' · :paw_prints: pet!' : '')
       + (r.points ? ' · +' + r.points + ' pt' + (r.points === 1 ? '' : 's') : '');
   });
 
@@ -771,11 +852,11 @@ async function announceSotwResults(env, now) {
   const totals = {};
   Object.keys(picks).filter(k => k <= week).forEach(k => {
     const r = recFor(k);
-    if (r) sotwStandings(r, members).forEach(s => { totals[s.p.id] = (totals[s.p.id] || 0) + s.points; });
+    if (r) sotwStandings(r, members, petsOf(k), k).forEach(s => { totals[s.p.id] = (totals[s.p.id] || 0) + s.points; });
   });
   const board = members.map(p => ({ name: memberName(p), pts: totals[p.id] || 0 })).sort((a, b) => b.pts - a.pts);
 
-  const winners = rows.filter(r => r.place === 0 && r.points);
+  const winners = rows.filter(r => r.place === 0 && r.xpPoints);
   const joint = list => list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0];
   const payload = {
     embeds: [{
@@ -790,7 +871,7 @@ async function announceSotwResults(env, now) {
         + '\n\n**Leaderboard**\n' + board.map(b => '**' + b.name + '** ' + b.pts + ' pt' + (b.pts === 1 ? '' : 's')).join(' · '),
       color: 0x3ddc4a,
       thumbnail: { url: wikiIconUrl(skill + ' icon') },
-      footer: { text: 'Lost Boys Clan · ' + sotwRoundLabel(week) + ' · 3 pts 1st, 2 pts 2nd, 1 pt for 100k+ XP' }
+      footer: { text: 'Lost Boys Clan · ' + sotwRoundLabel(week) + ' · ' + (sotwRules(week).pets ? '5 / 3 / 2 pts for the top 3, 1 pt for 100k+ XP, +2 for the pet' : '3 pts 1st, 2 pts 2nd, 1 pt for 100k+ XP') }
     }]
   };
 
