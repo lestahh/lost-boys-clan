@@ -511,11 +511,11 @@ const SOTW_RESULTS_SENT_KEY = 'discord-sotw-results';
 const SOTW_SENT_KEY = 'discord-sotw-sent'; // {week, skill, ts}: the last skill announced
 const SOTW_MIN_XP = 100000;
 const SOTW_PLACE_POINTS = [5, 3, 2]; // anyone else over the minimum gets 1
-// rounds before this one keep the scoring they were announced with: 3 / 2,
-// then 1, and no pet bonus. Keep in step with index.html.
-const SOTW_NEW_RULES_FROM = '2026-12-28';
+// the pet bonus starts with the round of 28 Dec (every round, the first
+// included, scores 5 / 3 / 2 / 1). Keep in step with index.html.
+const SOTW_PETS_FROM = '2026-12-28';
 function sotwRules(week) {
-  return week < SOTW_NEW_RULES_FROM ? { places: [3, 2], pets: false } : { places: SOTW_PLACE_POINTS, pets: true };
+  return { places: SOTW_PLACE_POINTS, pets: !(week < SOTW_PETS_FROM) };
 }
 const SOTW_PETS_KEY = 'sotw-pets';
 const SOTW_PET_POINTS = 2;
@@ -785,9 +785,7 @@ async function handleSotwAnnounce(request, env) {
       url: SITE_URL,
       description: (long ? 'This is a **' + long / 7 + '-week special**, running until Sunday ' + sotwRoundLabel(week).split(' – ')[1] + '. The skill is **' : 'This week\'s skill is **')
         + pick.skill + '**! Every bit of ' + pick.skill + ' XP until Sunday night counts.\n\n'
-        + (sotwRules(week).pets
-          ? ':first_place: Most XP: **5 pts**\n:second_place: Second: **3 pts**\n:third_place: Third: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**'
-          : ':first_place: Most XP: **3 pts**\n:second_place: Second: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**')
+        + ':first_place: Most XP: **5 pts**\n:second_place: Second: **3 pts**\n:third_place: Third: **2 pts**\n:muscle: Everyone else with **100k+ XP**: **1 pt**'
         + (sotwRules(week).pets && SOTW_PETS[pick.skill] ? '\n:paw_prints: Get the **' + SOTW_PETS[pick.skill].join('** or **') + '** pet this week: **+2 pts**' : ''),
       color: 0x3ddc4a,
       thumbnail: { url: wikiIconUrl(pick.skill + ' icon') },
@@ -871,7 +869,7 @@ async function announceSotwResults(env, now) {
         + '\n\n**Leaderboard**\n' + board.map(b => '**' + b.name + '** ' + b.pts + ' pt' + (b.pts === 1 ? '' : 's')).join(' · '),
       color: 0x3ddc4a,
       thumbnail: { url: wikiIconUrl(skill + ' icon') },
-      footer: { text: 'Lost Boys Clan · ' + sotwRoundLabel(week) + ' · ' + (sotwRules(week).pets ? '5 / 3 / 2 pts for the top 3, 1 pt for 100k+ XP, +2 for the pet' : '3 pts 1st, 2 pts 2nd, 1 pt for 100k+ XP') }
+      footer: { text: 'Lost Boys Clan · ' + sotwRoundLabel(week) + ' · ' + '5 / 3 / 2 pts for the top 3, 1 pt for 100k+ XP' + (sotwRules(week).pets ? ', +2 for the pet' : '') }
     }]
   };
 
