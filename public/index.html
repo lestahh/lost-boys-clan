@@ -3241,9 +3241,9 @@ async function claimSnakesDrop(way, undo){
 const SOTW_MIN_XP = 100000;
 const SOTW_PLACE_POINTS = [5, 3, 2];
 const SOTW_PET_POINTS = 2;
-// the pet bonus starts with the round of 28 Dec; every round scores 5 / 3 / 2 / 1
+// the pet bonus counts from the first round (14 Dec); every round scores 5 / 3 / 2 / 1
 // (keep in step with the worker)
-const SOTW_PETS_FROM = '2026-12-28';
+const SOTW_PETS_FROM = '2026-12-14';
 function sotwRules(wk){ return {places:SOTW_PLACE_POINTS, pets: !(wk < SOTW_PETS_FROM)}; }
 // skills with a pet, and the pets that count (keep in step with the worker's SOTW_PETS)
 const SOTW_PETS = {

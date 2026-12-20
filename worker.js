@@ -511,9 +511,9 @@ const SOTW_RESULTS_SENT_KEY = 'discord-sotw-results';
 const SOTW_SENT_KEY = 'discord-sotw-sent'; // {week, skill, ts}: the last skill announced
 const SOTW_MIN_XP = 100000;
 const SOTW_PLACE_POINTS = [5, 3, 2]; // anyone else over the minimum gets 1
-// the pet bonus starts with the round of 28 Dec (every round, the first
-// included, scores 5 / 3 / 2 / 1). Keep in step with index.html.
-const SOTW_PETS_FROM = '2026-12-28';
+// the pet bonus counts from the first round (14 Dec) on (every round
+// scores 5 / 3 / 2 / 1). Keep in step with index.html.
+const SOTW_PETS_FROM = '2026-12-14';
 function sotwRules(week) {
   return { places: SOTW_PLACE_POINTS, pets: !(week < SOTW_PETS_FROM) };
 }
