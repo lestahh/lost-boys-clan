@@ -421,6 +421,13 @@
   .sw-brow .tot small{font-size:.7rem; color:var(--text-dim);}
   .sw-brow .live{font-size:.7rem; color:var(--good); display:block; line-height:1.1; white-space:nowrap;}
   .sw-rules{font-size:.8rem; color:var(--text-dim); text-shadow:var(--ts); margin:12px 0 0;}
+  /* the pixel font makes 5 look like S and 3 like 8, so Skill of the Week's numbers use a plain bold face */
+  #page-sotw .br-kills b, #page-sotw .br-place, #page-sotw .sw-pts, #page-sotw .sw-brow .num, #page-sotw .sw-brow .tot{
+    font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric:tabular-nums; font-weight:700;}
+  #page-sotw .br-kills b{font-size:1.05rem; letter-spacing:.01em;}
+  #page-sotw .sw-pts b{font-weight:800; font-size:1.1rem; min-width:42px; padding:2px 8px; text-shadow:none;}
+  #page-sotw .sw-brow .tot{font-size:1.2rem;}
+  #page-sotw .sw-pts, #page-sotw .sw-brow .live{font-weight:600;}
   .cw-hkill{color:var(--text-dim);}
   .cw-hkill b{color:var(--text); font-weight:600;}
   .cw-hkill.win b{color:var(--gold);}
