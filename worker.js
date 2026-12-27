@@ -543,19 +543,35 @@ let lastSotwCheck = null; // {week, skill, at}
 // start in the new year.
 // Keep in step with SOTW_LONG_ROUNDS in index.html.
 const SOTW_LONG_ROUNDS = { '2026-12-14': 14 };
+// rounds ended early, by hand: their end time. The rest of that time until
+// the next Monday already belongs to the next round, so its skill can be
+// picked straight away (the race itself still starts on the Monday), and
+// the results go out on the next cron instead of Monday morning.
+// Keep in step with SOTW_EARLY_END in index.html.
+const SOTW_EARLY_END = { '2026-12-14': Date.parse('2026-12-27T19:16:00Z') };
 
 // a round is keyed by its first Monday (UTC); most last 7 days
-function sotwRoundEnd(week) {
+function sotwPlannedEnd(week) {
   return Date.parse(week + 'T00:00:00Z') + (SOTW_LONG_ROUNDS[week] || 7) * 86400000;
 }
+function sotwRoundEnd(week) {
+  return SOTW_EARLY_END[week] || sotwPlannedEnd(week);
+}
 function sotwRoundOf(ts) {
+  for (const k of Object.keys(SOTW_EARLY_END)) {
+    if (ts >= SOTW_EARLY_END[k] && ts < sotwPlannedEnd(k)) return new Date(sotwPlannedEnd(k)).toISOString().slice(0, 10);
+  }
   for (const k of Object.keys(SOTW_LONG_ROUNDS)) {
     if (ts >= Date.parse(k + 'T00:00:00Z') && ts < sotwRoundEnd(k)) return k;
   }
   return mondayOf(ts);
 }
+// an early end is exact: no grace period for late hiscores updates
+function sotwGrace(week) {
+  return SOTW_EARLY_END[week] ? 0 : RACE_GRACE_MS;
+}
 function sotwRoundLabel(week) {
-  const start = new Date(week + 'T00:00:00Z'), end = new Date(sotwRoundEnd(week) - 86400000);
+  const start = new Date(week + 'T00:00:00Z'), end = new Date(sotwRoundEnd(week) - 1);
   return start.getUTCDate() + ' ' + MONTHS[start.getUTCMonth()] + ' – ' + end.getUTCDate() + ' ' + MONTHS[end.getUTCMonth()];
 }
 
@@ -587,7 +603,7 @@ async function updateSotw(env, week, now, shareRecent) {
   race.weeks = race.weeks || {};
   const start = Date.parse(week + 'T00:00:00Z');
   const end = sotwRoundEnd(week);
-  if (now < start || now > end + RACE_GRACE_MS) return { race, checked: null };
+  if (now < start || now > end + sotwGrace(week)) return { race, checked: null };
 
   const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
   const pick = picks.weeks && picks.weeks[week];
@@ -732,7 +748,8 @@ async function handleSotwPet(request, env) {
   const now = Date.now();
   // the round still taking claims: this one, or last one during its grace period
   const week = body.week && sotwLiveWeeks(now).includes(body.week) ? body.week : sotwRoundOf(now);
-  if (now > sotwRoundEnd(week) + RACE_GRACE_MS) return json({ ok: false, error: 'That round is over.' }, 400);
+  if (now > sotwRoundEnd(week) + sotwGrace(week)) return json({ ok: false, error: 'That round is over.' }, 400);
+  if (now < Date.parse(week + 'T00:00:00Z')) return json({ ok: false, error: 'This round hasn\'t started yet.' }, 400);
   const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
   const pick = picks.weeks && picks.weeks[week];
   if (!pick) return json({ ok: false, error: 'No skill has been picked yet.' }, 400);
@@ -818,10 +835,13 @@ async function announceSotwResults(env, now) {
   // its own channel's webhook (Worker secret), else the group channel
   const webhook = env.DISCORD_SOTW_WEBHOOK || env.DISCORD_GROUP_WEBHOOK;
   if (!webhook) return;
-  // the round that was running just before this Monday started
-  const week = sotwRoundOf(Date.parse(mondayOf(now) + 'T00:00:00Z') - 1);
+  // a round that was ended early, or else the one that was running just
+  // before this Monday started
+  const early = Object.keys(SOTW_EARLY_END).find(k => now >= SOTW_EARLY_END[k] && now < SOTW_EARLY_END[k] + RACE_RESULTS_WINDOW_MS);
+  const week = early || sotwRoundOf(Date.parse(mondayOf(now) + 'T00:00:00Z') - 1);
   const end = sotwRoundEnd(week);
-  if (now < end + RACE_RESULTS_DELAY_MS || now > end + RACE_RESULTS_DELAY_MS + RACE_RESULTS_WINDOW_MS) return;
+  const delay = early ? 0 : RACE_RESULTS_DELAY_MS;
+  if (now < end + delay || now > end + delay + RACE_RESULTS_WINDOW_MS) return;
 
   const sent = (await env.CLAN_KV.get(SOTW_RESULTS_SENT_KEY, { type: 'json' })) || {};
   if (sent.week === week) return;
@@ -838,6 +858,7 @@ async function announceSotwResults(env, now) {
   const rows = sotwStandings(rec, members, petsOf(week), week);
   if (!rows.length) return;
   const skill = picks[week].skill;
+  const period = SOTW_LONG_ROUNDS[week] || SOTW_EARLY_END[week] ? 'this round' : 'last week';
   const medals = [':first_place:', ':second_place:', ':third_place:'];
   const lines = rows.map(r => {
     const badge = r.gain > 0 && r.place < 3 ? medals[r.place] : '`' + (r.place + 1) + '.`';
@@ -863,8 +884,8 @@ async function announceSotwResults(env, now) {
         : 'Skill of the Week: nobody hit 100k XP',
       url: SITE_URL,
       description: (winners.length
-        ? 'Most **' + skill + '** XP last week, with **' + winners[0].gain.toLocaleString('en-GB') + '**.'
-        : 'Nobody gained 100k **' + skill + '** XP last week, so no points this time.')
+        ? 'Most **' + skill + '** XP ' + period + ', with **' + winners[0].gain.toLocaleString('en-GB') + '**.'
+        : 'Nobody gained 100k **' + skill + '** XP ' + period + ', so no points this time.')
         + '\n\n' + lines.join('\n')
         + '\n\n**Leaderboard**\n' + board.map(b => '**' + b.name + '** ' + b.pts + ' pt' + (b.pts === 1 ? '' : 's')).join(' · '),
       color: 0x3ddc4a,

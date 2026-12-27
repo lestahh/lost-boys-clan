@@ -3285,15 +3285,21 @@ let sotwDiscordBusy = false;
 // rounds longer than a week, keyed by their first Monday (keep in step with
 // the worker's SOTW_LONG_ROUNDS): the first runs to Sunday 27 December
 const SOTW_LONG_ROUNDS = {'2026-12-14': 14};
-function sotwRoundEnd(wk){ return Date.parse(wk+'T00:00:00Z') + (SOTW_LONG_ROUNDS[wk] || 7) * 86400000; }
+// rounds ended early by hand (keep in step with the worker): the rest of
+// that time until Monday belongs to the next round, whose race starts Monday
+const SOTW_EARLY_END = {'2026-12-14': Date.parse('2026-12-27T19:16:00Z')};
+function sotwPlannedEnd(wk){ return Date.parse(wk+'T00:00:00Z') + (SOTW_LONG_ROUNDS[wk] || 7) * 86400000; }
+function sotwRoundEnd(wk){ return SOTW_EARLY_END[wk] || sotwPlannedEnd(wk); }
+function sotwRoundStart(wk){ return Date.parse(wk+'T00:00:00Z'); }
 function sotwRoundOf(ts){
+  for(const k of Object.keys(SOTW_EARLY_END)) if(ts >= SOTW_EARLY_END[k] && ts < sotwPlannedEnd(k)) return new Date(sotwPlannedEnd(k)).toISOString().slice(0,10);
   for(const k of Object.keys(SOTW_LONG_ROUNDS)) if(ts >= Date.parse(k+'T00:00:00Z') && ts < sotwRoundEnd(k)) return k;
   return utcMonday(ts);
 }
 function sotwRoundLabel(wk){
-  const days = SOTW_LONG_ROUNDS[wk] || 7;
   const [y,m,d] = wk.split('-').map(Number);
-  const start = new Date(y, m-1, d), end = new Date(y, m-1, d + days - 1);
+  const e = new Date(sotwRoundEnd(wk) - 1);
+  const start = new Date(y, m-1, d), end = new Date(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate());
   return `${start.getDate()} ${MONTH_NAMES[start.getMonth()]} – ${end.getDate()} ${MONTH_NAMES[end.getMonth()]}`;
 }
 function utcMonday(ts){
@@ -3309,7 +3315,7 @@ function sotwRecord(wk){
   const week = pick && sotw.race && sotw.race.weeks && sotw.race.weeks[wk];
   return (week && week.entries && week.entries[pick.skill]) || null;
 }
-function sotwWeekOver(wk){ return Date.now() > sotwRoundEnd(wk) + SOTW_GRACE_MS; }
+function sotwWeekOver(wk){ return Date.now() > sotwRoundEnd(wk) + (SOTW_EARLY_END[wk] ? 0 : SOTW_GRACE_MS); }
 function skillIcon(skill){ return wikiImageUrl(skill + ' icon'); }
 function shortXp(n){
   if(n >= 1e6) return (n/1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/,'') + 'M';
@@ -3517,6 +3523,7 @@ function renderSotwPick(){
   const disabled = sotwBusy || sotwRolling ? 'disabled' : '';
   const sub = sotwRolling ? 'Rolling…'
     : sotwBusy ? 'Taking everyone\'s starting XP…'
+    : pick && Date.now() < sotwRoundStart(wk) ? `Picked ${formatRaceStart(pick.ts)}. XP counts from Monday ${sotwRoundLabel(wk).split(' – ')[0]} at midnight until Sunday ${sotwRoundLabel(wk).split(' – ')[1]} at midnight.`
     : pick ? `Picked ${formatRaceStart(pick.ts)}. XP counts from then until Sunday ${sotwRoundLabel(wk).split(' – ')[1]} at midnight.`
     : 'No skill yet this week. Roll for one or pick it yourselves.';
   const grid = (!pick || sotwChoosing) ? `<div class="sw-grid">${SKILLS.map(s=>
@@ -3554,7 +3561,7 @@ function renderSotwRace(){
     : sotw.checked ? `Checked ${timeAgo(sotw.checked)}` : '';
   const head = `<div class="br-head">
     ${contentIconHtml(pick.skill + ' icon')}
-    <div class="br-title"><div class="cw-pick-name">${escapeHtml(pick.skill)}</div><div class="br-since">${rec ? `XP since ${formatRaceStart(rec.start)}` : 'Taking everyone\'s starting XP…'}</div></div>
+    <div class="br-title"><div class="cw-pick-name">${escapeHtml(pick.skill)}</div><div class="br-since">${rec ? `XP since ${formatRaceStart(rec.start)}` : Date.now() < sotwRoundStart(wk) ? 'The race starts at midnight on Monday. Everyone\'s starting XP is taken then.' : 'Taking everyone\'s starting XP…'}</div></div>
     <div class="br-status">${status} <button class="btn ghost small" onclick="refreshSotw()" ${sotwStatus==='loading'?'disabled':''}>⟳ Refresh</button></div>
   </div>`;
   if(!rec){ el.innerHTML = head; return; }
