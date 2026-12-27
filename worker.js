@@ -27,6 +27,10 @@ export default {
       return handleSotw(request, env);
     }
 
+    if (url.pathname === '/api/sotw/clear' && request.method === 'POST') {
+      return handleSotwClear(request, env);
+    }
+
     if (url.pathname === '/api/sotw/pick' && request.method === 'POST') {
       return handleSotwPick(request, env);
     }
@@ -697,6 +701,32 @@ async function handleSotw(request, env) {
     console.error('skill of the week: update failed — ' + (e && e.stack || e));
     return json({ ok: false, error: 'Couldn\'t check the hiscores.' }, 502);
   }
+}
+
+/* The page's ✕ on this week's skill: takes the pick away so the week is
+   back to "no skill yet". Its race record is kept, so picking the same skill
+   again carries on. Once someone has XP on the board it needs a second click. */
+async function handleSotwClear(request, env) {
+  if (!env.CLAN_KV) {
+    return json({ ok: false, error: 'CLAN_KV namespace is not bound to this project yet' }, 500);
+  }
+  let body;
+  try { body = await request.json(); } catch (e) { body = {}; }
+  const now = Date.now();
+  const week = sotwRoundOf(now);
+  const picks = (await env.CLAN_KV.get(SOTW_PICKS_KEY, { type: 'json' })) || {};
+  picks.weeks = picks.weeks || {};
+  const current = picks.weeks[week];
+  const race = (await env.CLAN_KV.get(SOTW_RACE_KEY, { type: 'json' })) || { weeks: {} };
+  if (current) {
+    const rec = race.weeks && race.weeks[week] && race.weeks[week].entries && race.weeks[week].entries[current.skill];
+    if (!body.force && sotwStandings(rec, await sotwRoster(env)).some(r => r.gain > 0)) {
+      return json({ ok: false, confirm: true, error: 'The team has already gained ' + current.skill + ' XP this week.' });
+    }
+    delete picks.weeks[week];
+    await env.CLAN_KV.put(SOTW_PICKS_KEY, JSON.stringify(picks));
+  }
+  return json({ ok: true, week, weekEnd: sotwRoundEnd(week), picks, race, checked: null, now });
 }
 
 async function handleSotwPick(request, env) {

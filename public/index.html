@@ -3506,7 +3506,30 @@ function sotwPetPanel(wk, pick){
     }).join('')}</div>
   </div>`;
 }
+let sotwClearConfirm = false; // clearing a skill with XP on it, waiting on a second click
+async function clearSotwSkill(force){
+  const pick = sotwPick(sotwWeek());
+  if(!pick || sotwBusy) return;
+  if(!force && !confirm(`Clear this week's skill (${pick.skill})? The week goes back to "no skill yet".`)) return;
+  sotwBusy = true;
+  sotwMessage = '';
+  sotwConfirm = null;
+  sotwClearConfirm = false;
+  renderSotwPick();
+  try{
+    const res = await fetch('/api/sotw/clear', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({force: !!force})});
+    const data = await res.json();
+    if(data.ok){ applySotw(data); sotwChoosing = false; }
+    else if(data.confirm){ sotwClearConfirm = true; sotwMessage = data.error; }
+    else sotwMessage = data.error || 'That didn\'t go through.';
+  }catch(e){
+    sotwMessage = 'Couldn\'t reach the site just now. Try again in a moment.';
+  }
+  sotwBusy = false;
+  renderSotw();
+}
 function toggleSotwChoosing(){
+  sotwClearConfirm = false;
   sotwChoosing = !sotwChoosing;
   sotwConfirm = null;
   sotwMessage = '';
@@ -3530,7 +3553,8 @@ function renderSotwPick(){
     `<button class="sw-skill${pick && pick.skill===s ? ' current' : ''}${recent.has(s) ? ' recent' : ''}" ${disabled} onclick="setSotwSkill('${s}')" title="${recent.has(s) ? 'Picked in the last few weeks' : ''}">
       <img src="${skillIcon(s)}" alt="" referrerpolicy="no-referrer"><span>${s}${recent.has(s) ? '<small>recent</small>' : ''}</span></button>`).join('')}</div>` : '';
   const msg = sotwMessage ? `<div class="sw-msg"><span>${escapeHtml(sotwMessage)}${sotwConfirm ? ` Switching to <b>${escapeHtml(sotwConfirm)}</b> means that XP won't count for points (switch back and it carries on).` : ''}</span>
-    ${sotwConfirm ? `<button class="btn small" onclick="setSotwSkill('${sotwConfirm}', true)">Switch anyway</button><button class="btn ghost small" onclick="toggleSotwChoosing()">Keep ${escapeHtml(pick ? pick.skill : '')}</button>` : ''}</div>` : '';
+    ${sotwConfirm ? `<button class="btn small" onclick="setSotwSkill('${sotwConfirm}', true)">Switch anyway</button><button class="btn ghost small" onclick="toggleSotwChoosing()">Keep ${escapeHtml(pick ? pick.skill : '')}</button>` : ''}
+    ${sotwClearConfirm ? `<span style="flex-basis:100%">Clearing it means that XP won't count for points (pick it again and it carries on).</span><button class="btn small" onclick="clearSotwSkill(true)">Clear anyway</button><button class="btn ghost small" onclick="toggleSotwChoosing()">Keep ${escapeHtml(pick ? pick.skill : '')}</button>` : ''}</div>` : '';
   el.innerHTML = `<div class="sw-pick">
       <div class="sw-big${sotwRolling ? ' rolling' : ''}">${shown ? `<img src="${skillIcon(shown)}" alt="" referrerpolicy="no-referrer">` : `<img src="${wikiImageUrl('Stats icon')}" alt="" referrerpolicy="no-referrer" style="opacity:.5">`}</div>
       <div class="sw-pick-text">
@@ -3542,6 +3566,7 @@ function renderSotwPick(){
         <button class="btn${pick ? ' ghost' : ''}" ${disabled} onclick="rollSotwSkill()">🎲 ${pick ? 'Re-roll' : 'Roll a skill'}</button>
         ${pick && !sotwRolling ? sotwDiscordButton(wk, pick) : ''}
         ${pick ? `<button class="btn ghost small" ${disabled} onclick="toggleSotwChoosing()">${sotwChoosing ? 'Close' : 'Change skill'}</button>` : ''}
+        ${pick && !sotwRolling ? `<button class="btn ghost small" ${disabled} onclick="clearSotwSkill()" title="Clear this week's skill">✕ Clear</button>` : ''}
       </div>
     </div>${grid}${msg}`;
 }
